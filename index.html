@@ -53,6 +53,7 @@
   .mcard .bd{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
   .mcard .nm{font-weight:700;font-size:15px}
   .mcard .tt{font-size:12px;color:var(--blue2)}
+  .mcard .tag{font-size:11px;font-weight:700;color:#7a5a00;background:#fff3cd;padding:2px 8px;border-radius:20px;align-self:flex-start}
   .mcard .ac{display:flex;gap:6px;margin-top:auto;padding-top:8px}
 
   /* Salas */
@@ -205,7 +206,7 @@
     <div class="toolbar">
       <h2>Conheça os móveis</h2>
       <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
-      <button class="btn btn-ruby admin-only hidden" id="btnNovoMovel">+ Adicionar móvel</button>
+      <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
     <div id="gridMoveis" class="grid"><div class="loading">Carregando...</div></div>
   </section>
@@ -233,6 +234,11 @@
       <select class="search" id="filtroCatAlt"></select>
     </div>
     <p class="hint" style="margin:-8px 0 14px">Pedidos esperando aprovação. Depois de aceitos ou recusados, eles vão para o Histórico.</p>
+    <div id="blocoMoveisPend" class="hidden">
+      <h3 style="font-size:16px;margin:4px 0 10px">Móveis novos para o catálogo</h3>
+      <div id="gridMoveisPend" class="grid" style="margin-bottom:24px"></div>
+      <h3 style="font-size:16px;margin:4px 0 10px">Mudanças de quantidade</h3>
+    </div>
     <div class="tablewrap">
       <table>
         <thead><tr>
@@ -270,9 +276,16 @@
 <div class="modal-bg" id="modalMovel">
   <div class="modal">
     <h3 id="tituloModalMovel">Adicionar móvel</h3>
+    <p class="hint" id="hintMovel"></p>
     <div class="field"><label>Nome do móvel</label><input id="inpNomeMovel" maxlength="80" placeholder="Ex.: Cadeira azul empilhável"></div>
-    <div class="field"><label>Foto</label><input type="file" id="inpFotoMovel" accept="image/*"></div>
+    <div id="avisoParecido" class="hint hidden" style="margin:-6px 0 10px;color:var(--ruby)"></div>
+    <div class="field"><label>Foto <span id="fotoObrig" style="color:var(--ruby)">(obrigatória)</span></label><input type="file" id="inpFotoMovel" accept="image/*"></div>
     <div class="preview" id="previewMovel">Sem foto</div>
+    <div id="blocoSalaNovo">
+      <p class="hint" style="margin:14px 0 8px"><b>Opcional:</b> em qual sala está e quantos tem.</p>
+      <div class="field"><label>Sala</label><select id="inpSalaNovo"></select></div>
+      <div class="field"><label>Quantidade</label><input type="number" id="inpQtdNovo" min="1" step="1" inputmode="numeric" placeholder="Ex.: 3"></div>
+    </div>
     <div class="act" style="margin-top:14px">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarMovel">Salvar</button>
@@ -385,7 +398,8 @@ const db = getFirestore(app);
 
 let isAdmin = false;
 let adminUser = null;
-let moveis = [];      // {id, nome, foto}
+let moveis = [];      // aprovados
+let moveisPend = [];  // sugeridos, esperando aprovação      // {id, nome, foto}
 let salas = [];       // {id, nome, categoria, itens:{movelId:qtd}}
 let alteracoes = [];  // {id, ...}
 let catAtual = CATEGORIAS[0];
@@ -446,7 +460,9 @@ onAuthStateChanged(auth, user => {
 
 /* ---------- dados em tempo real ---------- */
 onSnapshot(query(collection(db,"moveis"), orderBy("nome")), snap => {
-  moveis = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  const todos = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  moveis = todos.filter(m => m.status !== "pendente");
+  moveisPend = todos.filter(m => m.status === "pendente");
   renderTudo();
 }, err => { $("gridMoveis").innerHTML = `<div class="loading">Erro ao carregar: ${esc(err.message)}</div>`; });
 
@@ -495,12 +511,35 @@ function renderMoveis(){
 }
 $("buscaMovel").oninput = renderMoveis;
 $("btnNovoMovel").onclick = () => abrirMovel(null);
+$("inpNomeMovel").addEventListener("input", () => {
+  if(movelEditando) return;
+  const t = semAcento($("inpNomeMovel").value.trim());
+  const av = $("avisoParecido");
+  if(t.length < 3){ av.classList.add("hidden"); return; }
+  const termos = t.split(/\s+/);
+  const par = [...moveis, ...moveisPend].filter(m => termos.every(x => semAcento(m.nome).includes(x))).slice(0,4);
+  av.innerHTML = par.length ? "Já existe parecido: " + par.map(m=>`<b>${esc(m.nome)}</b>${m.status==="pendente"?" (aguardando)":""}`).join(", ") + ". Confere se não é o mesmo." : "";
+  av.classList.toggle("hidden", !par.length);
+});
 
 function abrirMovel(id){
   movelEditando = id;
   const m = id ? movelPorId(id) : null;
   fotoAtual = m?.foto || null;
-  $("tituloModalMovel").textContent = id ? "Editar móvel" : "Adicionar móvel";
+  if(!id && !isAdmin && !nomeAtual()){ $("nomeUsuario").focus(); return toast("Digite seu nome lá em cima antes de sugerir."); }
+  $("tituloModalMovel").textContent = id ? "Editar móvel" : (isAdmin ? "Adicionar móvel" : "Sugerir móvel novo");
+  $("hintMovel").textContent = id ? "" : (isAdmin
+    ? "Como admin, o móvel entra direto no catálogo."
+    : `O móvel vai para aprovação do admin, no nome de ${nomeAtual()}.`);
+  $("fotoObrig").classList.toggle("hidden", !!id);
+  $("blocoSalaNovo").classList.toggle("hidden", !!id);
+  $("avisoParecido").classList.add("hidden");
+  $("inpSalaNovo").innerHTML = `<option value="">— Nenhuma —</option>` + CATEGORIAS.map(c => {
+    const ss = salas.filter(x=>x.categoria===c);
+    return ss.length ? `<optgroup label="${esc(c)}">${ss.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join("")}</optgroup>` : "";
+  }).join("");
+  $("inpQtdNovo").value = "";
+  $("btnSalvarMovel").textContent = id || isAdmin ? "Salvar" : "Enviar para aprovação";
   $("inpNomeMovel").value = m?.nome || "";
   $("inpFotoMovel").value = "";
   $("previewMovel").innerHTML = fotoAtual ? `<img src="${fotoAtual}">` : "Sem foto";
@@ -535,10 +574,38 @@ $("inpFotoMovel").onchange = async e => {
 $("btnSalvarMovel").onclick = async () => {
   const nome = $("inpNomeMovel").value.trim();
   if(!nome) return toast("Coloque o nome do móvel.");
+  if(movelEditando){
+    try { await updateDoc(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null}); closeModals(); toast("Móvel salvo!"); }
+    catch(e){ toast("Erro ao salvar: " + e.message); }
+    return;
+  }
+  if(!fotoAtual) return toast("A foto é obrigatória para móvel novo.");
+  if([...moveis, ...moveisPend].some(m => semAcento(m.nome) === semAcento(nome))) return toast("Já existe um móvel com esse nome.");
+  const salaId = $("inpSalaNovo").value;
+  const qtd = parseInt($("inpQtdNovo").value, 10);
+  if(salaId && !(qtd > 0)) return toast("Coloque a quantidade que tem na sala.");
+  const sala = salas.find(x=>x.id===salaId);
   try {
-    if(movelEditando) await updateDoc(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null});
-    else await addDoc(collection(db,"moveis"), {nome, foto: fotoAtual || null, criadoEm: serverTimestamp()});
-    closeModals(); toast("Móvel salvo!");
+    if(isAdmin){
+      const b = writeBatch(db);
+      const ref = doc(collection(db,"moveis"));
+      b.set(ref, {nome, foto: fotoAtual, criadoEm: serverTimestamp()});
+      if(sala){
+        b.update(doc(db,"salas",sala.id), { [`itens.${ref.id}`]: qtd });
+        b.set(doc(collection(db,"alteracoes")), {tipo:"novo_movel", movelId: ref.id, movelNome: nome,
+          salaId: sala.id, salaNome: sala.nome, categoria: sala.categoria, de: 0, para: qtd,
+          autor: nomeAdmin(), status: "aprovada", criadoEm: serverTimestamp(),
+          decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
+      }
+      await b.commit();
+      toast("Móvel adicionado!");
+    } else {
+      const dados = {nome, foto: fotoAtual, status: "pendente", autor: nomeAtual(), criadoEm: serverTimestamp()};
+      if(sala) Object.assign(dados, {salaId: sala.id, salaNome: sala.nome, categoria: sala.categoria, qtd});
+      await addDoc(collection(db,"moveis"), dados);
+      toast("Enviado! O móvel aparece no catálogo depois que o admin aprovar.");
+    }
+    closeModals();
   } catch(e){ toast("Erro ao salvar: " + e.message); }
 };
 async function excluirMovel(id){
@@ -842,8 +909,53 @@ $("btnSalvarQtd").onclick = async () => {
 /* =====================================================================
    PÁGINA 3 — ALTERAÇÕES
    ===================================================================== */
+function renderMoveisPend(){
+  $("blocoMoveisPend").classList.toggle("hidden", !moveisPend.length);
+  $("gridMoveisPend").innerHTML = moveisPend.map(m=>`
+    <div class="mcard">
+      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}">` : "Sem foto"}</div>
+      <div class="bd">
+        <span class="tag">Aguardando aprovação</span>
+        <div class="nm">${esc(m.nome)}</div>
+        <div class="tt">Sugerido por <b>${esc(m.autor)}</b> · ${fmtData(m.criadoEm)}</div>
+        ${m.salaId ? `<div class="tt">${esc(m.salaNome)} (${esc(m.categoria)}): <b>${m.qtd}</b></div>` : ""}
+        ${isAdmin ? `<div class="ac">
+          <button class="btn btn-green btn-sm" data-aprovar-movel="${m.id}">Aceitar</button>
+          <button class="btn btn-ghost btn-sm" data-recusar-movel="${m.id}">Recusar</button>
+        </div>` : ""}
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("[data-aprovar-movel]").forEach(b=>b.onclick=()=>decidirMovel(b.dataset.aprovarMovel,true));
+  document.querySelectorAll("[data-recusar-movel]").forEach(b=>b.onclick=()=>decidirMovel(b.dataset.recusarMovel,false));
+}
+async function decidirMovel(id, aprovar){
+  const m = moveisPend.find(x=>x.id===id);
+  if(!m) return;
+  const sala = m.salaId ? salas.find(x=>x.id===m.salaId) : null;
+  const log = {tipo:"novo_movel", movelId: id, movelNome: m.nome, autor: m.autor,
+    salaId: sala?.id || null, salaNome: sala?.nome || "—", categoria: sala?.categoria || "—",
+    de: sala ? (Number(sala.itens?.[id])||0) : 0, para: sala ? m.qtd : 0,
+    criadoEm: m.criadoEm || serverTimestamp(), status: aprovar ? "aprovada" : "recusada",
+    decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()};
+  if(!aprovar && !confirm(`Recusar "${m.nome}"? O móvel sugerido (e a foto) será apagado.`)) return;
+  try {
+    const b = writeBatch(db);
+    if(aprovar){
+      b.update(doc(db,"moveis",id), {status: deleteField(), salaId: deleteField(), salaNome: deleteField(),
+        categoria: deleteField(), qtd: deleteField(), aprovadoPor: nomeAdmin(), aprovadoEm: serverTimestamp()});
+      if(sala) b.update(doc(db,"salas",sala.id), { [`itens.${id}`]: m.qtd });
+    } else {
+      b.delete(doc(db,"moveis",id));
+    }
+    b.set(doc(collection(db,"alteracoes")), log);
+    await b.commit();
+    toast(aprovar ? "Móvel aprovado e adicionado ao catálogo!" : "Sugestão recusada.");
+  } catch(e){ toast("Erro: " + e.message); }
+}
+
 function renderAlteracoes(){
-  const nPend = alteracoes.filter(a=>a.status==="pendente").length;
+  renderMoveisPend();
+  const nPend = alteracoes.filter(a=>a.status==="pendente").length + moveisPend.length;
   $("badgePend").textContent = nPend;
   $("badgePend").classList.toggle("hidden", !nPend);
 
@@ -892,7 +1004,9 @@ function renderHistorico(){
       <td data-l="Andar">${esc(a.categoria)}</td>
       <td data-l="Sala">${esc(a.salaNome)}</td>
       <td data-l="Móvel">${esc(a.movelNome)}</td>
-      <td data-l="Mudança" class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
+      <td data-l="Mudança" class="arrow">${a.tipo==="novo_movel"
+        ? `<span class="para">Móvel novo</span>${a.salaId ? `&nbsp;<span class="de">${a.de}</span> → <span class="para">${a.para}</span>` : ""}`
+        : `<span class="de">${a.de}</span> → <span class="para">${a.para}</span>`}</td>
       <td data-l="Quem pediu">${esc(a.autor)}</td>
       <td data-l="Quem aprovou">${esc(a.decididoPorNome || a.decididoPor || "-")}</td>
       <td data-l="Decidido em">${fmtData(a.decididoEm)}</td>

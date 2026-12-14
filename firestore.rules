@@ -9,9 +9,23 @@ service cloud.firestore {
     }
 
     // Catálogo de móveis: todo mundo vê, só admin mexe
+    // Catálogo: todo mundo vê; qualquer um pode SUGERIR móvel novo (pendente, com foto);
+    // só admin aprova, edita ou apaga
     match /moveis/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['nome','foto','status','autor','criadoEm','salaId','salaNome','categoria','qtd'])
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 80
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() > 100 && request.resource.data.foto.size() < 1000000
+        && request.resource.data.autor is string
+        && request.resource.data.autor.size() > 0 && request.resource.data.autor.size() <= 60
+        && (!('qtd' in request.resource.data) || (request.resource.data.qtd is int
+              && request.resource.data.qtd > 0 && request.resource.data.qtd <= 9999))
+      );
+      allow update, delete: if isAdmin();
     }
 
     // Salas e quantidades: todo mundo vê, só admin mexe
