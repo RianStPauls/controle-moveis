@@ -272,7 +272,7 @@ const CATEGORIAS = [
 /* ===================================================================== */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver,
+import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver,
   GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
@@ -281,7 +281,7 @@ import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, on
 
 const app = initializeApp(firebaseConfig);
 // sem carregar o iframe de login na abertura (deixa a página mais rápida e evita travar)
-const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+const auth = initializeAuth(app, { persistence: browserLocalPersistence });
 const db = getFirestore(app);
 
 let isAdmin = false;
