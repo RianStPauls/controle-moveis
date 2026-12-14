@@ -272,14 +272,16 @@ const CATEGORIAS = [
 /* ===================================================================== */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver,
+  GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
   serverTimestamp, runTransaction, writeBatch, query, orderBy, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// sem carregar o iframe de login na abertura (deixa a página mais rápida e evita travar)
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 const db = getFirestore(app);
 
 let isAdmin = false;
@@ -328,7 +330,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 
 /* ---------- login admin ---------- */
 $("btnLogin").onclick = async () => {
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  try { await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver); }
   catch(e){ toast("Não foi possível entrar: " + e.message); }
 };
 $("btnLogout").onclick = () => signOut(auth);
@@ -361,6 +363,7 @@ onSnapshot(query(collection(db,"alteracoes"), orderBy("criadoEm","desc")), snap 
 });
 
 function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes(); }
+renderChips();
 
 /* =====================================================================
    PÁGINA 1 — MÓVEIS
