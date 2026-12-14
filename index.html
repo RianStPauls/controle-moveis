@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Móveis por Sala · St. Paul's School</title>
+<style>
+  :root{
+    --ruby:#820021; --indigo:#001c30; --green:#002617;
+    --red1:#ad3349; --red4:#e6ccd3;
+    --blue1:#334557; --blue2:#667381; --blue3:#99a4ac; --blue4:#ccd0d5;
+    --green1:#334d3f; --green4:#cad4d0;
+    --bg:#f5f6f8; --card:#fff;
+    --font:"Century Gothic", CenturyGothic, "Apple SD Gothic Neo", sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);color:var(--indigo);background:var(--bg);font-size:14px}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+
+  header{background:linear-gradient(90deg,#000514,#05304a);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px}
+  header .sub{font-size:12px;opacity:.75}
+  header .spacer{flex:1}
+  .who{display:flex;align-items:center;gap:8px;font-size:13px}
+  .who input{padding:6px 10px;border-radius:6px;border:1px solid var(--blue2);background:rgba(255,255,255,.08);color:#fff;width:170px}
+  .who input::placeholder{color:var(--blue3)}
+  .btn{border:none;border-radius:6px;padding:8px 14px;font-size:13px;font-weight:700}
+  .btn-ruby{background:var(--ruby);color:#fff}
+  .btn-ruby:hover{background:var(--red1)}
+  .btn-indigo{background:var(--indigo);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid var(--blue3);color:var(--indigo)}
+  header .btn-ghost{color:#fff;border-color:var(--blue2)}
+  .btn-green{background:var(--green1);color:#fff}
+  .btn-sm{padding:5px 10px;font-size:12px}
+  .admin-tag{background:var(--ruby);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:700}
+
+  nav{background:#fff;border-bottom:1px solid var(--blue4);display:flex;padding:0 24px;gap:4px;overflow-x:auto}
+  nav button{background:none;border:none;padding:14px 16px;font-size:14px;color:var(--blue1);border-bottom:3px solid transparent;font-weight:700;white-space:nowrap}
+  nav button.active{color:var(--ruby);border-bottom-color:var(--ruby)}
+  .badge{background:var(--ruby);color:#fff;border-radius:20px;font-size:11px;padding:1px 7px;margin-left:6px}
+
+  main{max-width:1200px;margin:0 auto;padding:24px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .toolbar h2{margin:0;font-size:20px;flex:1;min-width:200px}
+  .search{padding:8px 12px;border:1px solid var(--blue4);border-radius:6px;min-width:220px}
+
+  /* Móveis */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .mcard{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--blue4);display:flex;flex-direction:column}
+  .mcard .ph{aspect-ratio:4/3;background:var(--blue4);display:flex;align-items:center;justify-content:center;color:var(--blue2);font-size:12px}
+  .mcard .ph img{width:100%;height:100%;object-fit:cover}
+  .mcard .bd{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .mcard .nm{font-weight:700;font-size:15px}
+  .mcard .tt{font-size:12px;color:var(--blue2)}
+  .mcard .ac{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+
+  /* Salas */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{border:1px solid var(--blue3);background:#fff;color:var(--indigo);border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700}
+  .chip.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .room{background:#fff;border-radius:10px;border:1px solid var(--blue4);border-top:4px solid var(--ruby)}
+  .room .hd{padding:12px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--blue4)}
+  .room .hd .t{font-weight:700;font-size:15px;flex:1}
+  .room .hd .c{font-size:11px;color:var(--blue2)}
+  .pend{background:var(--red4);color:var(--ruby);font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
+  .items{list-style:none;margin:0;padding:6px 14px}
+  .items li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--blue4)}
+  .items li:last-child{border-bottom:none}
+  .items .th{width:34px;height:34px;border-radius:6px;background:var(--blue4);overflow:hidden;flex-shrink:0}
+  .items .th img{width:100%;height:100%;object-fit:cover}
+  .items .n{flex:1}
+  .items .q{font-weight:700;font-size:16px;min-width:30px;text-align:right}
+  .room .ft{padding:10px 14px;display:flex;gap:8px;justify-content:flex-end}
+  .empty{color:var(--blue2);font-size:13px;padding:10px 0}
+
+  /* Alterações */
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--blue4)}
+  th{background:var(--indigo);color:#fff;text-align:left;padding:10px;font-size:12px;font-weight:700}
+  td{padding:10px;border-bottom:1px solid var(--blue4);font-size:13px;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .st.pendente{background:#fff3cd;color:#7a5a00}
+  .st.aprovada{background:var(--green4);color:var(--green)}
+  .st.recusada{background:var(--red4);color:var(--ruby)}
+  .arrow{font-weight:700}
+  .arrow .de{color:var(--blue2);text-decoration:line-through}
+  .arrow .para{color:var(--ruby)}
+  .tablewrap{overflow-x:auto}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,28,48,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:22px;max-height:90vh;overflow:auto}
+  .modal h3{margin:0 0 14px;font-size:18px}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .field label{font-size:12px;font-weight:700;color:var(--blue1)}
+  .field input,.field select,.field textarea{padding:9px 11px;border:1px solid var(--blue3);border-radius:6px}
+  .field textarea{min-height:160px}
+  .hint{font-size:12px;color:var(--blue2)}
+  .modal .act{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+  .preview{width:100%;aspect-ratio:4/3;background:var(--blue4);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue2);font-size:12px}
+  .preview img{width:100%;height:100%;object-fit:cover}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;display:none;z-index:60}
+  .toast.show{display:block}
+  .hidden{display:none!important}
+  .loading{text-align:center;color:var(--blue2);padding:40px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Móveis por Sala</h1>
+    <div class="sub">St. Paul's School · Operações</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="who">
+    <span>Seu nome:</span>
+    <input id="nomeUsuario" placeholder="Digite seu nome" maxlength="60">
+  </div>
+  <span id="adminTag" class="admin-tag hidden">ADMIN</span>
+  <button id="btnLogin" class="btn btn-ghost btn-sm">Entrar como admin</button>
+  <button id="btnLogout" class="btn btn-ghost btn-sm hidden">Sair</button>
+</header>
+
+<nav>
+  <button data-page="moveis" class="active">Conheça os móveis</button>
+  <button data-page="salas">Salas</button>
+  <button data-page="alteracoes">Alterações <span id="badgePend" class="badge hidden">0</span></button>
+</nav>
+
+<main>
+  <!-- PÁGINA 1 -->
+  <section id="page-moveis">
+    <div class="toolbar">
+      <h2>Conheça os móveis</h2>
+      <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
+      <button class="btn btn-ruby admin-only hidden" id="btnNovoMovel">+ Adicionar móvel</button>
+    </div>
+    <div id="gridMoveis" class="grid"><div class="loading">Carregando...</div></div>
+  </section>
+
+  <!-- PÁGINA 2 -->
+  <section id="page-salas" class="hidden">
+    <div class="toolbar">
+      <h2>Salas</h2>
+      <input class="search" id="buscaSala" placeholder="Buscar sala...">
+      <button class="btn btn-ghost admin-only hidden" id="btnImportar">Importar lista</button>
+      <button class="btn btn-ruby admin-only hidden" id="btnNovaSala">+ Adicionar sala</button>
+    </div>
+    <div id="chipsCat" class="chips"></div>
+    <div id="listaSalas" class="rooms"></div>
+  </section>
+
+  <!-- PÁGINA 3 -->
+  <section id="page-alteracoes" class="hidden">
+    <div class="toolbar">
+      <h2>Alterações feitas</h2>
+      <select class="search" id="filtroStatus">
+        <option value="todas">Todas</option>
+        <option value="pendente">Pendentes</option>
+        <option value="aprovada">Aprovadas</option>
+        <option value="recusada">Recusadas</option>
+      </select>
+      <select class="search" id="filtroCatAlt"></select>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Data</th><th>Andar / categoria</th><th>Sala</th><th>Móvel</th><th>O que mudou</th><th>Quem mudou</th><th>Status</th><th class="admin-only hidden">Ação</th>
+        </tr></thead>
+        <tbody id="tbodyAlt"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL MÓVEL -->
+<div class="modal-bg" id="modalMovel">
+  <div class="modal">
+    <h3 id="tituloModalMovel">Adicionar móvel</h3>
+    <div class="field"><label>Nome do móvel</label><input id="inpNomeMovel" maxlength="80" placeholder="Ex.: Cadeira azul empilhável"></div>
+    <div class="field"><label>Foto</label><input type="file" id="inpFotoMovel" accept="image/*"></div>
+    <div class="preview" id="previewMovel">Sem foto</div>
+    <div class="act" style="margin-top:14px">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnSalvarMovel">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SALA -->
+<div class="modal-bg" id="modalSala">
+  <div class="modal">
+    <h3 id="tituloModalSala">Adicionar sala</h3>
+    <div class="field"><label>Nome da sala</label><input id="inpNomeSala" maxlength="80" placeholder="Ex.: Sala 12"></div>
+    <div class="field"><label>Andar / categoria</label><select id="inpCatSala"></select></div>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnSalvarSala">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORTAR -->
+<div class="modal-bg" id="modalImportar">
+  <div class="modal">
+    <h3>Importar lista de salas</h3>
+    <p class="hint">Uma sala por linha, no formato <b>Categoria ; Nome da sala</b>. A categoria precisa ser igual a uma das categorias do site. Dá pra colar direto do Excel (duas colunas).</p>
+    <div class="field"><textarea id="inpImportar" placeholder="Senior ; Sala 201&#10;Senior ; Sala 202&#10;Refeitório ; Cozinha"></textarea></div>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnConfirmarImport">Importar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ALTERAR QUANTIDADE -->
+<div class="modal-bg" id="modalQtd">
+  <div class="modal">
+    <h3 id="tituloModalQtd">Alterar móveis</h3>
+    <p class="hint" id="hintQtd"></p>
+    <div class="field"><label>Móvel</label><select id="inpMovelQtd"></select></div>
+    <div class="field"><label>Quantidade atual</label><input id="inpQtdAtual" disabled></div>
+    <div class="field"><label>Nova quantidade</label><input type="number" id="inpQtdNova" min="0" step="1"></div>
+    <p class="hint">Para tirar um móvel da sala, coloque 0.</p>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnSalvarQtd">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   CONFIGURAÇÃO — preencha estas duas partes
+   ===================================================================== */
+
+// 1) Cole aqui o firebaseConfig do seu projeto Firebase
+//    (Console do Firebase > Configurações do projeto > Seus apps > Config)
+const firebaseConfig = {
+  apiKey: "AIzaSyBG4ST0ek4lB9aHuLoo3RX9wcxk9dvNia8",
+  authDomain: "controle-dml.firebaseapp.com",
+  projectId: "controle-dml",
+  storageBucket: "controle-dml.firebasestorage.app",
+  messagingSenderId: "689870437662",
+  appId: "1:689870437662:web:484d92cb2ae40568101d0f"
+};
+
+// 2) E-mail(s) Google de quem é admin (pode aprovar/recusar e editar direto)
+//    Precisa ser o MESMO e-mail colocado nas regras do Firestore.
+const ADMIN_EMAILS = ["riandesousamelo@gmail.com"];
+
+// Categorias (andares/seções) que aparecem no filtro da página Salas
+const CATEGORIAS = [
+  "Pre-Prep / Reception, Nursery e J1",
+  "Prep / J1 - J2",
+  "Senior",
+  "Sixth Form",
+  "Music / Arts",
+  "Science Department",
+  "Sport",
+  "Área Administrativa",
+  "Refeitório"
+];
+
+/* ===================================================================== */
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
+  serverTimestamp, runTransaction, writeBatch, query, orderBy, deleteField }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let isAdmin = false;
+let adminUser = null;
+let moveis = [];      // {id, nome, foto}
+let salas = [];       // {id, nome, categoria, itens:{movelId:qtd}}
+let alteracoes = [];  // {id, ...}
+let catAtual = CATEGORIAS[0];
+let movelEditando = null;
+let fotoAtual = null;
+let salaQtd = null;
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2800); }
+function openModal(id){ $(id).classList.add("open"); }
+function closeModals(){ document.querySelectorAll(".modal-bg").forEach(m=>m.classList.remove("open")); }
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModals);
+document.querySelectorAll(".modal-bg").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m) closeModals(); }));
+function fmtData(ts){
+  if(!ts) return "agora";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+}
+function movelPorId(id){ return moveis.find(m=>m.id===id); }
+
+/* ---------- nome de quem está usando ---------- */
+function lerNome(){ try { return localStorage.getItem("moveis_nome") || ""; } catch(e){ return ""; } }
+function salvarNome(v){ try { localStorage.setItem("moveis_nome", v); } catch(e){} }
+$("nomeUsuario").value = lerNome();
+$("nomeUsuario").addEventListener("input", e => salvarNome(e.target.value.trim()));
+function nomeAtual(){
+  const n = $("nomeUsuario").value.trim();
+  if(n) return n;
+  if(isAdmin && adminUser) return adminUser.displayName || adminUser.email;
+  return "";
+}
+
+/* ---------- navegação ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  ["moveis","salas","alteracoes"].forEach(p=>$("page-"+p).classList.toggle("hidden", p!==b.dataset.page));
+});
+
+/* ---------- login admin ---------- */
+$("btnLogin").onclick = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(e){ toast("Não foi possível entrar: " + e.message); }
+};
+$("btnLogout").onclick = () => signOut(auth);
+onAuthStateChanged(auth, user => {
+  adminUser = user;
+  isAdmin = !!user && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes((user.email||"").toLowerCase());
+  if(user && !isAdmin){ toast("Esse e-mail não é admin."); signOut(auth); return; }
+  $("btnLogin").classList.toggle("hidden", !!user);
+  $("btnLogout").classList.toggle("hidden", !user);
+  $("adminTag").classList.toggle("hidden", !isAdmin);
+  document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden", !isAdmin));
+  renderTudo();
+});
+
+/* ---------- dados em tempo real ---------- */
+onSnapshot(query(collection(db,"moveis"), orderBy("nome")), snap => {
+  moveis = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  renderTudo();
+}, err => { $("gridMoveis").innerHTML = `<div class="loading">Erro ao carregar: ${esc(err.message)}</div>`; });
+
+onSnapshot(collection(db,"salas"), snap => {
+  salas = snap.docs.map(d=>({id:d.id, itens:{}, ...d.data()}))
+    .sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
+  renderTudo();
+});
+
+onSnapshot(query(collection(db,"alteracoes"), orderBy("criadoEm","desc")), snap => {
+  alteracoes = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  renderTudo();
+});
+
+function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes(); }
+
+/* =====================================================================
+   PÁGINA 1 — MÓVEIS
+   ===================================================================== */
+function totalNaEscola(movelId){
+  return salas.reduce((s,sala)=>s + (Number(sala.itens?.[movelId])||0), 0);
+}
+function renderMoveis(){
+  const busca = $("buscaMovel").value.trim().toLowerCase();
+  const lista = moveis.filter(m=>m.nome.toLowerCase().includes(busca));
+  if(!lista.length){
+    $("gridMoveis").innerHTML = `<div class="empty">${moveis.length ? "Nenhum móvel encontrado." : "Nenhum móvel cadastrado ainda."}</div>`;
+    return;
+  }
+  $("gridMoveis").innerHTML = lista.map(m=>`
+    <div class="mcard">
+      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}">` : "Sem foto"}</div>
+      <div class="bd">
+        <div class="nm">${esc(m.nome)}</div>
+        <div class="tt">Total na escola: <b>${totalNaEscola(m.id)}</b></div>
+        ${isAdmin ? `<div class="ac">
+          <button class="btn btn-ghost btn-sm" data-edit-movel="${m.id}">Editar</button>
+          <button class="btn btn-ghost btn-sm" data-del-movel="${m.id}">Excluir</button>
+        </div>` : ""}
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("[data-edit-movel]").forEach(b=>b.onclick=()=>abrirMovel(b.dataset.editMovel));
+  document.querySelectorAll("[data-del-movel]").forEach(b=>b.onclick=()=>excluirMovel(b.dataset.delMovel));
+}
+$("buscaMovel").oninput = renderMoveis;
+$("btnNovoMovel").onclick = () => abrirMovel(null);
+
+function abrirMovel(id){
+  movelEditando = id;
+  const m = id ? movelPorId(id) : null;
+  fotoAtual = m?.foto || null;
+  $("tituloModalMovel").textContent = id ? "Editar móvel" : "Adicionar móvel";
+  $("inpNomeMovel").value = m?.nome || "";
+  $("inpFotoMovel").value = "";
+  $("previewMovel").innerHTML = fotoAtual ? `<img src="${fotoAtual}">` : "Sem foto";
+  openModal("modalMovel");
+}
+
+// reduz a foto pra caber no banco (máx. 800px, JPEG)
+function reduzirImagem(file){
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 800;
+      let {width:w, height:h} = img;
+      if(w>max || h>max){ const r=Math.min(max/w,max/h); w=Math.round(w*r); h=Math.round(h*r); }
+      const c = document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      let q=0.75, data=c.toDataURL("image/jpeg",q);
+      while(data.length>700000 && q>0.3){ q-=0.1; data=c.toDataURL("image/jpeg",q); }
+      res(data);
+    };
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+$("inpFotoMovel").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try { fotoAtual = await reduzirImagem(f); $("previewMovel").innerHTML = `<img src="${fotoAtual}">`; }
+  catch(err){ toast("Não consegui ler essa imagem."); }
+};
+$("btnSalvarMovel").onclick = async () => {
+  const nome = $("inpNomeMovel").value.trim();
+  if(!nome) return toast("Coloque o nome do móvel.");
+  try {
+    if(movelEditando) await updateDoc(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null});
+    else await addDoc(collection(db,"moveis"), {nome, foto: fotoAtual || null, criadoEm: serverTimestamp()});
+    closeModals(); toast("Móvel salvo!");
+  } catch(e){ toast("Erro ao salvar: " + e.message); }
+};
+async function excluirMovel(id){
+  const m = movelPorId(id);
+  const emUso = totalNaEscola(id);
+  if(!confirm(`Excluir "${m.nome}"?${emUso ? `\nAinda tem ${emUso} unidade(s) registradas nas salas.` : ""}`)) return;
+  try { await deleteDoc(doc(db,"moveis",id)); toast("Móvel excluído."); }
+  catch(e){ toast("Erro: " + e.message); }
+}
+
+/* =====================================================================
+   PÁGINA 2 — SALAS
+   ===================================================================== */
+function renderChips(){
+  $("chipsCat").innerHTML = CATEGORIAS.map(c=>{
+    const n = salas.filter(s=>s.categoria===c).length;
+    return `<button class="chip ${c===catAtual?"active":""}" data-cat="${esc(c)}">${esc(c)} (${n})</button>`;
+  }).join("");
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{ catAtual=b.dataset.cat; renderChips(); renderSalas(); });
+  const opts = CATEGORIAS.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("inpCatSala").innerHTML = opts;
+  const fa = $("filtroCatAlt").value;
+  $("filtroCatAlt").innerHTML = `<option value="">Todas as categorias</option>` + opts;
+  $("filtroCatAlt").value = fa;
+}
+function pendentesDaSala(id){ return alteracoes.filter(a=>a.salaId===id && a.status==="pendente").length; }
+
+function renderSalas(){
+  const busca = $("buscaSala").value.trim().toLowerCase();
+  const lista = salas.filter(s=>s.categoria===catAtual && s.nome.toLowerCase().includes(busca));
+  if(!lista.length){
+    $("listaSalas").innerHTML = `<div class="empty">Nenhuma sala cadastrada em ${esc(catAtual)}.</div>`;
+    return;
+  }
+  $("listaSalas").innerHTML = lista.map(s=>{
+    const itens = Object.entries(s.itens||{}).filter(([,q])=>Number(q)>0)
+      .map(([mid,q])=>({m:movelPorId(mid), mid, q}))
+      .sort((a,b)=>(a.m?.nome||"").localeCompare(b.m?.nome||""));
+    const pend = pendentesDaSala(s.id);
+    return `
+    <div class="room">
+      <div class="hd">
+        <div><div class="t">${esc(s.nome)}</div><div class="c">${esc(s.categoria)}</div></div>
+        <div style="flex:1"></div>
+        ${pend ? `<span class="pend">${pend} pendente${pend>1?"s":""}</span>` : ""}
+      </div>
+      <ul class="items">
+        ${itens.length ? itens.map(i=>`
+          <li>
+            <div class="th">${i.m?.foto ? `<img src="${i.m.foto}">` : ""}</div>
+            <div class="n">${esc(i.m?.nome || "(móvel excluído)")}</div>
+            <div class="q">${i.q}</div>
+          </li>`).join("") : `<li class="empty">Nenhum móvel registrado.</li>`}
+      </ul>
+      <div class="ft">
+        ${isAdmin ? `<button class="btn btn-ghost btn-sm" data-edit-sala="${s.id}">Editar sala</button>
+                     <button class="btn btn-ghost btn-sm" data-del-sala="${s.id}">Excluir</button>` : ""}
+        <button class="btn btn-ruby btn-sm" data-qtd="${s.id}">${isAdmin ? "Alterar móveis" : "Sugerir alteração"}</button>
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-qtd]").forEach(b=>b.onclick=()=>abrirQtd(b.dataset.qtd));
+  document.querySelectorAll("[data-edit-sala]").forEach(b=>b.onclick=()=>abrirSala(b.dataset.editSala));
+  document.querySelectorAll("[data-del-sala]").forEach(b=>b.onclick=()=>excluirSala(b.dataset.delSala));
+}
+$("buscaSala").oninput = renderSalas;
+
+let salaEditando = null;
+$("btnNovaSala").onclick = () => abrirSala(null);
+function abrirSala(id){
+  salaEditando = id;
+  const s = id ? salas.find(x=>x.id===id) : null;
+  $("tituloModalSala").textContent = id ? "Editar sala" : "Adicionar sala";
+  $("inpNomeSala").value = s?.nome || "";
+  $("inpCatSala").value = s?.categoria || catAtual;
+  openModal("modalSala");
+}
+$("btnSalvarSala").onclick = async () => {
+  const nome = $("inpNomeSala").value.trim();
+  const categoria = $("inpCatSala").value;
+  if(!nome) return toast("Coloque o nome da sala.");
+  try {
+    if(salaEditando) await updateDoc(doc(db,"salas",salaEditando), {nome, categoria});
+    else await addDoc(collection(db,"salas"), {nome, categoria, itens:{}, criadoEm: serverTimestamp()});
+    closeModals(); toast("Sala salva!");
+  } catch(e){ toast("Erro: " + e.message); }
+};
+async function excluirSala(id){
+  const s = salas.find(x=>x.id===id);
+  if(!confirm(`Excluir a sala "${s.nome}" e os móveis registrados nela?`)) return;
+  try { await deleteDoc(doc(db,"salas",id)); toast("Sala excluída."); }
+  catch(e){ toast("Erro: " + e.message); }
+}
+
+/* importar lista */
+$("btnImportar").onclick = () => { $("inpImportar").value=""; openModal("modalImportar"); };
+$("btnConfirmarImport").onclick = async () => {
+  const linhas = $("inpImportar").value.split("\n").map(l=>l.trim()).filter(Boolean);
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+  const ok = [], erros = [];
+  linhas.forEach((l,i)=>{
+    const partes = l.includes(";") ? l.split(";") : l.split("\t");
+    if(partes.length<2){ erros.push(`Linha ${i+1}: falta o ";"`); return; }
+    const cat = CATEGORIAS.find(c=>norm(c)===norm(partes[0]));
+    const nome = partes.slice(1).join(" ").trim();
+    if(!cat){ erros.push(`Linha ${i+1}: categoria "${partes[0].trim()}" não existe`); return; }
+    if(!nome){ erros.push(`Linha ${i+1}: sem nome de sala`); return; }
+    if(salas.some(s=>s.categoria===cat && norm(s.nome)===norm(nome))) return; // já existe
+    ok.push({categoria:cat, nome});
+  });
+  if(erros.length && !confirm(erros.slice(0,10).join("\n") + `\n\nImportar mesmo assim as ${ok.length} linha(s) certas?`)) return;
+  try {
+    for(let i=0;i<ok.length;i+=400){
+      const b = writeBatch(db);
+      ok.slice(i,i+400).forEach(s=>b.set(doc(collection(db,"salas")), {...s, itens:{}, criadoEm: serverTimestamp()}));
+      await b.commit();
+    }
+    closeModals(); toast(`${ok.length} sala(s) importada(s).`);
+  } catch(e){ toast("Erro: " + e.message); }
+};
+
+/* alterar quantidade */
+function abrirQtd(salaId){
+  if(!moveis.length) return toast("Cadastre os móveis primeiro na página 'Conheça os móveis'.");
+  const nome = nomeAtual();
+  if(!nome){ $("nomeUsuario").focus(); return toast("Digite seu nome lá em cima antes de alterar."); }
+  salaQtd = salas.find(s=>s.id===salaId);
+  $("tituloModalQtd").textContent = salaQtd.nome;
+  $("hintQtd").textContent = isAdmin
+    ? "Como admin, a alteração entra na hora e fica registrada no histórico."
+    : `A alteração vai para aprovação do admin, no nome de ${nome}.`;
+  $("btnSalvarQtd").textContent = isAdmin ? "Salvar" : "Enviar para aprovação";
+  $("inpMovelQtd").innerHTML = moveis.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("");
+  atualizarQtdAtual();
+  openModal("modalQtd");
+}
+function atualizarQtdAtual(){
+  const q = Number(salaQtd?.itens?.[$("inpMovelQtd").value]) || 0;
+  $("inpQtdAtual").value = q;
+  $("inpQtdNova").value = q;
+}
+$("inpMovelQtd").onchange = atualizarQtdAtual;
+
+$("btnSalvarQtd").onclick = async () => {
+  const movelId = $("inpMovelQtd").value;
+  const de = Number($("inpQtdAtual").value) || 0;
+  const para = parseInt($("inpQtdNova").value,10);
+  if(isNaN(para) || para<0) return toast("Coloque uma quantidade válida.");
+  if(para===de) return toast("A quantidade é a mesma.");
+  const m = movelPorId(movelId);
+  const registro = {
+    salaId: salaQtd.id, salaNome: salaQtd.nome, categoria: salaQtd.categoria,
+    movelId, movelNome: m.nome, de, para,
+    autor: nomeAtual(), criadoEm: serverTimestamp(), status: "pendente"
+  };
+  try {
+    if(isAdmin){
+      const b = writeBatch(db);
+      b.update(doc(db,"salas",salaQtd.id), { [`itens.${movelId}`]: para>0 ? para : deleteField() });
+      b.set(doc(collection(db,"alteracoes")), {...registro, status:"aprovada",
+        decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+      await b.commit();
+      toast("Alteração salva!");
+    } else {
+      await addDoc(collection(db,"alteracoes"), registro);
+      toast("Enviado! Aguardando aprovação do admin.");
+    }
+    closeModals();
+  } catch(e){ toast("Erro: " + e.message); }
+};
+
+/* =====================================================================
+   PÁGINA 3 — ALTERAÇÕES
+   ===================================================================== */
+function renderAlteracoes(){
+  const nPend = alteracoes.filter(a=>a.status==="pendente").length;
+  $("badgePend").textContent = nPend;
+  $("badgePend").classList.toggle("hidden", !nPend);
+
+  const fs = $("filtroStatus").value, fc = $("filtroCatAlt").value;
+  const lista = alteracoes.filter(a => (fs==="todas" || a.status===fs) && (!fc || a.categoria===fc));
+  if(!lista.length){
+    $("tbodyAlt").innerHTML = `<tr><td colspan="8" class="empty">Nenhuma alteração por aqui.</td></tr>`;
+    return;
+  }
+  $("tbodyAlt").innerHTML = lista.map(a=>`
+    <tr>
+      <td>${fmtData(a.criadoEm)}</td>
+      <td>${esc(a.categoria)}</td>
+      <td>${esc(a.salaNome)}</td>
+      <td>${esc(a.movelNome)}</td>
+      <td class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
+      <td>${esc(a.autor)}</td>
+      <td><span class="st ${a.status}">${a.status==="pendente"?"Pendente":a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
+      <td class="admin-only ${isAdmin?"":"hidden"}">
+        ${a.status==="pendente" ? `
+          <button class="btn btn-green btn-sm" data-aprovar="${a.id}">Aceitar</button>
+          <button class="btn btn-ghost btn-sm" data-recusar="${a.id}">Recusar</button>` : ""}
+      </td>
+    </tr>`).join("");
+  document.querySelectorAll("[data-aprovar]").forEach(b=>b.onclick=()=>decidir(b.dataset.aprovar,true));
+  document.querySelectorAll("[data-recusar]").forEach(b=>b.onclick=()=>decidir(b.dataset.recusar,false));
+}
+$("filtroStatus").onchange = renderAlteracoes;
+$("filtroCatAlt").onchange = renderAlteracoes;
+
+async function decidir(id, aprovar){
+  const a = alteracoes.find(x=>x.id===id);
+  try {
+    if(!aprovar){
+      await updateDoc(doc(db,"alteracoes",id), {status:"recusada", decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+      return toast("Alteração recusada.");
+    }
+    const salaLocal = salas.find(s=>s.id===a.salaId);
+    if(!salaLocal) throw new Error("Essa sala não existe mais.");
+    const atual = Number(salaLocal.itens?.[a.movelId]) || 0;
+    if(atual !== a.de && !confirm(`Atenção: a quantidade atual é ${atual}, não ${a.de} como estava quando ${a.autor} pediu.\nAplicar ${a.para} mesmo assim?`))
+      return;
+    await runTransaction(db, async tx => {
+      const salaRef = doc(db,"salas",a.salaId);
+      const salaSnap = await tx.get(salaRef);
+      if(!salaSnap.exists()) throw new Error("Essa sala não existe mais.");
+      tx.update(salaRef, { [`itens.${a.movelId}`]: a.para>0 ? a.para : deleteField() });
+      tx.update(doc(db,"alteracoes",id), {status:"aprovada", decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+    });
+    toast("Alteração aceita e aplicada!");
+  } catch(e){ if(e.message!=="cancelado") toast("Erro: " + e.message); }
+}
+</script>
+</body>
+</html>

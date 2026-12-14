@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Troque pelo(s) mesmo(s) e-mail(s) de admin colocados no index.html
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['riandesousamelo@gmail.com'];
+    }
+
+    // Catálogo de móveis: todo mundo vê, só admin mexe
+    match /moveis/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Salas e quantidades: todo mundo vê, só admin mexe
+    match /salas/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Alterações: todo mundo vê e pode PEDIR (sempre como pendente);
+    // só admin aceita, recusa ou apaga
+    match /alteracoes/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        request.resource.data.status == 'pendente'
+        && request.resource.data.autor is string
+        && request.resource.data.autor.size() > 0
+        && request.resource.data.autor.size() <= 60
+        && request.resource.data.para is int
+        && request.resource.data.para >= 0
+        && request.resource.data.para <= 9999
+        && exists(/databases/$(database)/documents/salas/$(request.resource.data.salaId))
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Mantém o que já existe no controle-dml (se usar o mesmo projeto,
+    // cole as regras antigas aqui embaixo em vez de apagá-las)
+  }
+}
