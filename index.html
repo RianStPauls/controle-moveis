@@ -105,6 +105,60 @@
   .preview{width:100%;aspect-ratio:4/3;background:var(--blue4);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--blue2);font-size:12px}
   .preview img{width:100%;height:100%;object-fit:cover}
 
+  .ac-wrap{position:relative}
+  .sug{background:#fff;border:1px solid var(--blue3);border-radius:8px;
+       margin-top:4px;max-height:300px;overflow:auto;box-shadow:0 6px 18px rgba(0,28,48,.12)}
+  .sug .grp{font-size:11px;font-weight:700;color:var(--blue2);padding:8px 12px 4px;text-transform:uppercase;letter-spacing:.4px}
+  .sug button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;
+       padding:10px 12px;font-size:15px;color:var(--indigo);border-bottom:1px solid var(--blue4)}
+  .sug button:last-child{border-bottom:none}
+  .sug button:hover,.sug button.on{background:var(--red4)}
+  .sug .th{width:32px;height:32px;border-radius:6px;background:var(--blue4);overflow:hidden;flex-shrink:0}
+  .sug .th img{width:100%;height:100%;object-fit:cover}
+  .sug .qt{margin-left:auto;font-size:12px;color:var(--blue2);white-space:nowrap}
+  .sug .vazio{padding:12px;font-size:13px;color:var(--blue2)}
+  .sug mark{background:none;color:var(--ruby);font-weight:700}
+  .stepper{display:flex;gap:8px;align-items:stretch}
+  .stepper input{flex:1;text-align:center;font-size:18px;font-weight:700}
+  .stepper .btn{width:52px;font-size:22px;padding:0;line-height:1}
+  .items li.clicavel{cursor:pointer}
+  .items li.clicavel:active{background:var(--red4)}
+
+  /* ----- tablets e telas de toque ----- */
+  @media (pointer:coarse){
+    .modal-bg{align-items:flex-start;padding-top:40px}
+    input,select,textarea{font-size:16px!important}  /* evita o zoom automático do iPad */
+    .btn{min-height:44px;padding:10px 16px}
+    .btn-sm{min-height:40px;padding:8px 12px;font-size:13px}
+    nav button{padding:16px 18px}
+    .chip{padding:10px 16px;font-size:14px}
+    .items li{padding:10px 0}
+    .modal{padding:20px}
+  }
+  @media (max-width: 900px){
+    main{padding:16px}
+    header{padding:12px 16px}
+    .toolbar h2{flex-basis:100%}
+    .toolbar .search{flex:1;min-width:0}
+    .rooms{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+    /* tabelas viram cartões */
+    table,thead,tbody,tr,td{display:block;width:100%}
+    table{background:none;border:none}
+    thead{display:none}
+    tbody tr{background:#fff;border:1px solid var(--blue4);border-left:4px solid var(--ruby);border-radius:10px;
+       margin-bottom:12px;padding:10px 12px}
+    td{border:none;padding:4px 0;display:flex;gap:10px;align-items:center}
+    td::before{content:attr(data-l);min-width:120px;font-size:11px;font-weight:700;color:var(--blue2);text-transform:uppercase}
+    td.empty::before{display:none}
+    td.admin-only{padding-top:8px}
+    td.admin-only::before{display:none}
+  }
+  @media (max-width: 520px){
+    .who{flex-basis:100%}
+    .who input{flex:1}
+    td::before{min-width:95px}
+  }
+
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;display:none;z-index:60}
   .toast.show{display:block}
   .hidden{display:none!important}
@@ -246,9 +300,18 @@
   <div class="modal">
     <h3 id="tituloModalQtd">Alterar móveis</h3>
     <p class="hint" id="hintQtd"></p>
-    <div class="field"><label>Móvel</label><select id="inpMovelQtd"></select></div>
+    <div class="field ac-wrap"><label>Móvel</label>
+      <input id="inpMovelBusca" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escreva o nome do móvel...">
+      <div id="sugestoes" class="sug hidden"></div>
+    </div>
     <div class="field"><label>Quantidade atual</label><input id="inpQtdAtual" disabled></div>
-    <div class="field"><label>Nova quantidade</label><input type="number" id="inpQtdNova" min="0" step="1"></div>
+    <div class="field"><label>Nova quantidade</label>
+      <div class="stepper">
+        <button type="button" class="btn btn-ghost" id="qtdMenos" aria-label="Diminuir">−</button>
+        <input type="number" id="inpQtdNova" min="0" step="1" inputmode="numeric">
+        <button type="button" class="btn btn-ghost" id="qtdMais" aria-label="Aumentar">+</button>
+      </div>
+    </div>
     <p class="hint">Para tirar um móvel da sala, coloque 0.</p>
     <div class="act">
       <button class="btn btn-ghost" data-close>Cancelar</button>
@@ -515,7 +578,7 @@ function renderSalas(){
       </div>
       <ul class="items">
         ${itens.length ? itens.map(i=>`
-          <li>
+          <li class="clicavel" data-item-sala="${s.id}" data-item-movel="${i.mid}" title="Tocar para alterar">
             <div class="th">${i.m?.foto ? `<img src="${i.m.foto}">` : ""}</div>
             <div class="n">${esc(i.m?.nome || "(móvel excluído)")}</div>
             <div class="q">${i.q}</div>
@@ -530,6 +593,7 @@ function renderSalas(){
     </div>`;
   }).join("");
   document.querySelectorAll("[data-qtd]").forEach(b=>b.onclick=()=>abrirQtd(b.dataset.qtd));
+  document.querySelectorAll("[data-item-sala]").forEach(li=>li.onclick=()=>abrirQtd(li.dataset.itemSala, li.dataset.itemMovel));
   document.querySelectorAll("[data-edit-sala]").forEach(b=>b.onclick=()=>abrirSala(b.dataset.editSala));
   document.querySelectorAll("[data-del-sala]").forEach(b=>b.onclick=()=>excluirSala(b.dataset.delSala));
 }
@@ -635,7 +699,8 @@ $("btnConfirmarImport").onclick = async () => {
 };
 
 /* alterar quantidade */
-function abrirQtd(salaId){
+let movelSel = null;
+function abrirQtd(salaId, movelId){
   if(!moveis.length) return toast("Cadastre os móveis primeiro na página 'Conheça os móveis'.");
   const nome = nomeAtual();
   if(!nome){ $("nomeUsuario").focus(); return toast("Digite seu nome lá em cima antes de alterar."); }
@@ -645,19 +710,82 @@ function abrirQtd(salaId){
     ? "Como admin, a alteração entra na hora e fica registrada no histórico."
     : `A alteração vai para aprovação do admin, no nome de ${nome}.`;
   $("btnSalvarQtd").textContent = isAdmin ? "Salvar" : "Enviar para aprovação";
-  $("inpMovelQtd").innerHTML = moveis.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("");
-  atualizarQtdAtual();
   openModal("modalQtd");
+  if(movelId && movelPorId(movelId)) escolherMovel(movelId);
+  else { movelSel = null; $("inpMovelBusca").value = ""; $("inpQtdAtual").value = ""; $("inpQtdNova").value = "";
+         $("sugestoes").classList.add("hidden"); setTimeout(()=>$("inpMovelBusca").focus(), 50); }
 }
-function atualizarQtdAtual(){
-  const q = Number(salaQtd?.itens?.[$("inpMovelQtd").value]) || 0;
+function escolherMovel(id){
+  movelSel = id;
+  $("inpMovelBusca").value = movelPorId(id).nome;
+  $("sugestoes").classList.add("hidden");
+  const q = Number(salaQtd?.itens?.[id]) || 0;
   $("inpQtdAtual").value = q;
   $("inpQtdNova").value = q;
 }
-$("inpMovelQtd").onchange = atualizarQtdAtual;
+const semAcento = s => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function marcar(nome, termos){
+  let h = esc(nome);
+  termos.forEach(t => {
+    const i = semAcento(nome).indexOf(t);
+    if(i>=0 && t) h = esc(nome.slice(0,i)) + "<mark>" + esc(nome.slice(i,i+t.length)) + "</mark>" + esc(nome.slice(i+t.length));
+  });
+  return h;
+}
+let sugAtual = [], sugIdx = -1;
+function mostrarSugestoes(){
+  const txt = semAcento($("inpMovelBusca").value.trim());
+  const termos = txt.split(/\s+/).filter(Boolean);
+  const naSala = id => Number(salaQtd?.itens?.[id]) || 0;
+  let lista = moveis.filter(m => termos.every(t => semAcento(m.nome).includes(t)));
+  if(!termos.length) lista = lista.filter(m => naSala(m.id) > 0);   // vazio: mostra os da sala
+  lista.sort((a,b) => (naSala(b.id)>0) - (naSala(a.id)>0)
+                    || (semAcento(b.nome).startsWith(txt)) - (semAcento(a.nome).startsWith(txt))
+                    || a.nome.localeCompare(b.nome,"pt-BR"));
+  sugAtual = lista.slice(0, 12); sugIdx = -1;
+  const box = $("sugestoes");
+  if(!sugAtual.length){
+    box.innerHTML = `<div class="vazio">${termos.length ? "Nenhum móvel com esse nome no catálogo." : "Escreva o nome do móvel."}</div>`;
+  } else {
+    let html = "", grupo = null;
+    sugAtual.forEach((m,i) => {
+      const g = naSala(m.id) > 0 ? "Nesta sala" : "Outros móveis";
+      if(g !== grupo){ html += `<div class="grp">${g}</div>`; grupo = g; }
+      html += `<button type="button" data-sug="${i}">
+        <span class="th">${m.foto ? `<img src="${m.foto}">` : ""}</span>
+        <span>${marcar(m.nome, termos)}</span>
+        ${naSala(m.id) ? `<span class="qt">${naSala(m.id)} na sala</span>` : ""}
+      </button>`;
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("[data-sug]").forEach(b => {
+      b.onmousedown = e => e.preventDefault();      // não perde o foco antes do toque
+      b.onclick = () => escolherMovel(sugAtual[+b.dataset.sug].id);
+    });
+  }
+  box.classList.remove("hidden");
+}
+$("inpMovelBusca").oninput = () => { movelSel = null; $("inpQtdAtual").value = ""; mostrarSugestoes(); };
+$("inpMovelBusca").onfocus = mostrarSugestoes;
+$("inpMovelBusca").onblur = () => setTimeout(()=>$("sugestoes").classList.add("hidden"), 150);
+$("inpMovelBusca").onkeydown = e => {
+  const bts = [...$("sugestoes").querySelectorAll("[data-sug]")];
+  if(e.key==="ArrowDown" || e.key==="ArrowUp"){
+    e.preventDefault(); if(!bts.length) return;
+    sugIdx = (sugIdx + (e.key==="ArrowDown"?1:-1) + bts.length) % bts.length;
+    bts.forEach((b,i)=>b.classList.toggle("on", i===sugIdx));
+  } else if(e.key==="Enter"){
+    e.preventDefault();
+    const m = sugAtual[sugIdx >= 0 ? sugIdx : 0];
+    if(m) escolherMovel(m.id);
+  }
+};
+$("qtdMenos").onclick = () => { const v = parseInt($("inpQtdNova").value,10)||0; $("inpQtdNova").value = Math.max(0, v-1); };
+$("qtdMais").onclick  = () => { const v = parseInt($("inpQtdNova").value,10)||0; $("inpQtdNova").value = v+1; };
 
 $("btnSalvarQtd").onclick = async () => {
-  const movelId = $("inpMovelQtd").value;
+  const movelId = movelSel;
+  if(!movelId) return toast("Escolha o móvel na lista de sugestões.");
   const de = Number($("inpQtdAtual").value) || 0;
   const para = parseInt($("inpQtdNova").value,10);
   if(isNaN(para) || para<0) return toast("Coloque uma quantidade válida.");
@@ -700,12 +828,12 @@ function renderAlteracoes(){
   }
   $("tbodyAlt").innerHTML = lista.map(a=>`
     <tr>
-      <td>${fmtData(a.criadoEm)}</td>
-      <td>${esc(a.categoria)}</td>
-      <td>${esc(a.salaNome)}</td>
-      <td>${esc(a.movelNome)}</td>
-      <td class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
-      <td>${esc(a.autor)}</td>
+      <td data-l="Pedido em">${fmtData(a.criadoEm)}</td>
+      <td data-l="Andar">${esc(a.categoria)}</td>
+      <td data-l="Sala">${esc(a.salaNome)}</td>
+      <td data-l="Móvel">${esc(a.movelNome)}</td>
+      <td data-l="Mudança" class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
+      <td data-l="Quem pediu">${esc(a.autor)}</td>
       <td class="admin-only ${isAdmin?"":"hidden"}" style="white-space:nowrap">
         <button class="btn btn-green btn-sm" data-aprovar="${a.id}">Aceitar</button>
         <button class="btn btn-ghost btn-sm" data-recusar="${a.id}">Recusar</button>
@@ -733,15 +861,15 @@ function renderHistorico(){
   }
   $("tbodyHist").innerHTML = lista.map(a=>`
     <tr>
-      <td>${fmtData(a.criadoEm)}</td>
-      <td>${esc(a.categoria)}</td>
-      <td>${esc(a.salaNome)}</td>
-      <td>${esc(a.movelNome)}</td>
-      <td class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
-      <td>${esc(a.autor)}</td>
-      <td>${esc(a.decididoPorNome || a.decididoPor || "-")}</td>
-      <td>${fmtData(a.decididoEm)}</td>
-      <td><span class="st ${a.status}">${a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
+      <td data-l="Pedido em">${fmtData(a.criadoEm)}</td>
+      <td data-l="Andar">${esc(a.categoria)}</td>
+      <td data-l="Sala">${esc(a.salaNome)}</td>
+      <td data-l="Móvel">${esc(a.movelNome)}</td>
+      <td data-l="Mudança" class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
+      <td data-l="Quem pediu">${esc(a.autor)}</td>
+      <td data-l="Quem aprovou">${esc(a.decididoPorNome || a.decididoPor || "-")}</td>
+      <td data-l="Decidido em">${fmtData(a.decididoEm)}</td>
+      <td data-l="Status"><span class="st ${a.status}">${a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
     </tr>`).join("");
 }
 $("filtroStatusHist").onchange = renderHistorico;
