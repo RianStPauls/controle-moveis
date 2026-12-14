@@ -74,6 +74,8 @@
   .items .q{font-weight:700;font-size:16px;min-width:30px;text-align:right}
   .room .ft{padding:10px 14px;display:flex;gap:8px;justify-content:flex-end}
   .empty{color:var(--blue2);font-size:13px;padding:10px 0}
+  .obs{margin:0 14px 4px;padding:8px 10px;background:var(--red4);border-radius:6px;font-size:12px;color:var(--indigo)}
+  .progress{font-size:13px;color:var(--blue1);margin-bottom:12px}
 
   /* Alterações */
   table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--blue4)}
@@ -148,9 +150,11 @@
     <div class="toolbar">
       <h2>Salas</h2>
       <input class="search" id="buscaSala" placeholder="Buscar sala...">
+      <button class="btn btn-green admin-only hidden" id="btnCarregarInv">Carregar inventário inicial</button>
       <button class="btn btn-ghost admin-only hidden" id="btnImportar">Importar lista</button>
       <button class="btn btn-ruby admin-only hidden" id="btnNovaSala">+ Adicionar sala</button>
     </div>
+    <div id="progressoInv" class="progress hidden"></div>
     <div id="chipsCat" class="chips"></div>
     <div id="listaSalas" class="rooms"></div>
   </section>
@@ -198,6 +202,7 @@
     <h3 id="tituloModalSala">Adicionar sala</h3>
     <div class="field"><label>Nome da sala</label><input id="inpNomeSala" maxlength="80" placeholder="Ex.: Sala 12"></div>
     <div class="field"><label>Andar / categoria</label><select id="inpCatSala"></select></div>
+    <div class="field"><label>Observações</label><textarea id="inpObsSala" style="min-height:70px" maxlength="500" placeholder="Ex.: bastante livros, 1 mapa grande na parede"></textarea></div>
     <div class="act">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarSala">Salvar</button>
@@ -362,7 +367,8 @@ onSnapshot(query(collection(db,"alteracoes"), orderBy("criadoEm","desc")), snap 
   renderTudo();
 });
 
-function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes(); }
+function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes();
+  $("btnCarregarInv").classList.toggle("hidden", !isAdmin || salas.length >= 100); }
 renderChips();
 
 /* =====================================================================
@@ -493,6 +499,7 @@ function renderSalas(){
             <div class="q">${i.q}</div>
           </li>`).join("") : `<li class="empty">Nenhum móvel registrado.</li>`}
       </ul>
+      ${s.obs ? `<div class="obs"><b>Obs:</b> ${esc(s.obs)}</div>` : ""}
       <div class="ft">
         ${isAdmin ? `<button class="btn btn-ghost btn-sm" data-edit-sala="${s.id}">Editar sala</button>
                      <button class="btn btn-ghost btn-sm" data-del-sala="${s.id}">Excluir</button>` : ""}
@@ -514,15 +521,17 @@ function abrirSala(id){
   $("tituloModalSala").textContent = id ? "Editar sala" : "Adicionar sala";
   $("inpNomeSala").value = s?.nome || "";
   $("inpCatSala").value = s?.categoria || catAtual;
+  $("inpObsSala").value = s?.obs || "";
   openModal("modalSala");
 }
 $("btnSalvarSala").onclick = async () => {
   const nome = $("inpNomeSala").value.trim();
   const categoria = $("inpCatSala").value;
+  const obs = $("inpObsSala").value.trim();
   if(!nome) return toast("Coloque o nome da sala.");
   try {
-    if(salaEditando) await updateDoc(doc(db,"salas",salaEditando), {nome, categoria});
-    else await addDoc(collection(db,"salas"), {nome, categoria, itens:{}, criadoEm: serverTimestamp()});
+    if(salaEditando) await updateDoc(doc(db,"salas",salaEditando), {nome, categoria, obs});
+    else await addDoc(collection(db,"salas"), {nome, categoria, obs, itens:{}, criadoEm: serverTimestamp()});
     closeModals(); toast("Sala salva!");
   } catch(e){ toast("Erro: " + e.message); }
 };
@@ -532,6 +541,49 @@ async function excluirSala(id){
   try { await deleteDoc(doc(db,"salas",id)); toast("Sala excluída."); }
   catch(e){ toast("Erro: " + e.message); }
 }
+
+/* carregar inventário inicial (dados-iniciais.json do levantamento) */
+$("btnCarregarInv").onclick = async () => {
+  let dados;
+  try { dados = await fetch("dados-iniciais.json", {cache:"no-store"}).then(r=>r.json()); }
+  catch(e){ return toast("Não achei o arquivo do inventário."); }
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+  const salasNovas = dados.salas.filter(d => !salas.some(s => s.categoria===d.categoria && norm(s.nome)===norm(d.nome)));
+  if(!salasNovas.length) return toast("Todas as salas do inventário já estão no site.");
+  if(!confirm(`Carregar ${salasNovas.length} salas e ${dados.moveis.length} tipos de móvel do levantamento?\nSalas que já existem no site não são mexidas.`)) return;
+  const prog = $("progressoInv"); prog.classList.remove("hidden");
+  $("btnCarregarInv").disabled = true;
+  try {
+    // 1) catálogo: reaproveita móvel com mesmo nome
+    const idPorNome = {};
+    moveis.forEach(m => idPorNome[norm(m.nome)] = m.id);
+    const faltam = dados.moveis.filter(n => !idPorNome[norm(n)]);
+    for(let i=0;i<faltam.length;i+=400){
+      const b = writeBatch(db);
+      faltam.slice(i,i+400).forEach(nome => {
+        const ref = doc(collection(db,"moveis"));
+        idPorNome[norm(nome)] = ref.id;
+        b.set(ref, {nome, foto:null, criadoEm: serverTimestamp()});
+      });
+      await b.commit();
+      prog.textContent = `Móveis: ${Math.min(i+400,faltam.length)}/${faltam.length}`;
+    }
+    // 2) salas
+    for(let i=0;i<salasNovas.length;i+=200){
+      const b = writeBatch(db);
+      salasNovas.slice(i,i+200).forEach(d => {
+        const itens = {};
+        Object.entries(d.itens).forEach(([nome,q]) => { itens[idPorNome[norm(nome)]] = q; });
+        b.set(doc(collection(db,"salas")), {nome:d.nome, categoria:d.categoria, obs:d.obs||"", itens, criadoEm: serverTimestamp()});
+      });
+      await b.commit();
+      prog.textContent = `Salas: ${Math.min(i+200,salasNovas.length)}/${salasNovas.length}`;
+    }
+    prog.textContent = `Pronto! ${salasNovas.length} salas carregadas.`;
+    toast("Inventário carregado!");
+  } catch(e){ prog.textContent = "Erro: " + e.message; }
+  $("btnCarregarInv").disabled = false;
+};
 
 /* importar lista */
 $("btnImportar").onclick = () => { $("inpImportar").value=""; openModal("modalImportar"); };
