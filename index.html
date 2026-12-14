@@ -305,14 +305,36 @@
   </div>
 </div>
 
+<!-- MODAL LOGIN -->
+<div class="modal-bg" id="modalLogin">
+  <div class="modal">
+    <h3>Entrar como admin</h3>
+    <p class="hint">Use o e-mail da escola (Outlook) e uma senha. Só funciona para e-mails cadastrados como admin.</p>
+    <div class="field"><label>E-mail</label><input id="inpLoginEmail" type="email" autocapitalize="off" autocomplete="username" placeholder="nome@stpauls.br"></div>
+    <div class="field"><label>Senha</label><input id="inpLoginSenha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></div>
+    <div id="msgLogin" class="hint hidden" style="color:var(--ruby);margin-bottom:10px"></div>
+    <div class="act" style="flex-wrap:wrap">
+      <button class="btn btn-ruby" id="btnEntrarEmail" style="flex:1">Entrar</button>
+    </div>
+    <div class="act" style="justify-content:space-between;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" id="btnPrimeiroAcesso">Primeiro acesso (criar senha)</button>
+      <button class="btn btn-ghost btn-sm" id="btnEsqueci">Esqueci a senha</button>
+    </div>
+    <div style="border-top:1px solid var(--blue4);margin:16px 0 0;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" id="btnEntrarGoogle">Entrar com conta Google</button>
+      <button class="btn btn-ghost btn-sm" data-close>Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL ADMINISTRADORES -->
 <div class="modal-bg" id="modalAdmins">
   <div class="modal">
     <h3>Administradores</h3>
-    <p class="hint">Admins podem aprovar pedidos e editar tudo direto. Eles entram pelo botão "Entrar como admin" com a conta Google do e-mail cadastrado aqui. Só você (dono) adiciona ou remove admins.</p>
+    <p class="hint">Admins podem aprovar pedidos e editar tudo direto. A pessoa entra em "Entrar como admin" com o e-mail cadastrado aqui: na primeira vez clica em "Primeiro acesso", cria uma senha e confirma pelo link que chega no Outlook. Só você (dono) adiciona ou remove admins.</p>
     <div id="listaAdmins" style="margin:12px 0"></div>
     <div class="field"><label>Nome</label><input id="inpAdminNome" maxlength="60" placeholder="Ex.: Rodrigo"></div>
-    <div class="field"><label>E-mail Google</label><input id="inpAdminEmail" type="email" autocapitalize="off" placeholder="nome@gmail.com"></div>
+    <div class="field"><label>E-mail</label><input id="inpAdminEmail" type="email" autocapitalize="off" placeholder="nome@stpauls.br"></div>
     <div class="act">
       <button class="btn btn-ghost" data-close>Fechar</button>
       <button class="btn btn-ruby" id="btnAddAdmin">Adicionar admin</button>
@@ -425,7 +447,8 @@ const predioDe = c => PREDIOS.find(p => p.cats.includes(c))?.nome || "";
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver,
-  GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
   serverTimestamp, runTransaction, writeBatch, query, orderBy, deleteField, getDoc, getDocs }
@@ -484,27 +507,87 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 
 /* ---------- login admin ---------- */
-$("btnLogin").onclick = async () => {
-  try { await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver); }
-  catch(e){ toast("Não foi possível entrar: " + e.message); }
+/* ---------- login: Google (dono) ou e-mail da escola + senha ---------- */
+let fluxoEmail = false;   // evita que o onAuthStateChanged derrube o login no meio do cadastro
+function msgLogin(t){ $("msgLogin").textContent = t; $("msgLogin").classList.toggle("hidden", !t); }
+const ERROS_LOGIN = {
+  "auth/invalid-credential": "E-mail ou senha errados.", "auth/wrong-password": "E-mail ou senha errados.",
+  "auth/user-not-found": "Esse e-mail ainda não tem senha. Use 'Primeiro acesso'.",
+  "auth/email-already-in-use": "Esse e-mail já tem senha. Use 'Entrar' ou 'Esqueci a senha'.",
+  "auth/weak-password": "A senha precisa de pelo menos 6 caracteres.", "auth/invalid-email": "E-mail inválido.",
+  "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos."
+};
+const erroLogin = e => ERROS_LOGIN[e.code] || ("Não foi possível: " + e.message);
+$("btnLogin").onclick = () => { msgLogin(""); $("inpLoginSenha").value = ""; openModal("modalLogin"); setTimeout(()=>$("inpLoginEmail").focus(), 50); };
+$("btnEntrarGoogle").onclick = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver); closeModals(); }
+  catch(e){ msgLogin(erroLogin(e)); }
+};
+$("btnEntrarEmail").onclick = async () => {
+  const email = $("inpLoginEmail").value.trim().toLowerCase(), senha = $("inpLoginSenha").value;
+  if(!email || !senha) return msgLogin("Preencha e-mail e senha.");
+  fluxoEmail = true;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, senha);
+    if(!cred.user.emailVerified){
+      await sendEmailVerification(cred.user);
+      await signOut(auth);
+      return msgLogin("Falta confirmar o e-mail. Mandamos o link de novo — abra seu Outlook (veja também o Lixo eletrônico), clique no link e depois entre aqui.");
+    }
+    fluxoEmail = false;
+    await verificarAdmin(cred.user);
+    if(isAdmin) closeModals();
+  } catch(e){ msgLogin(erroLogin(e)); }
+  finally { fluxoEmail = false; }
+};
+$("inpLoginSenha").onkeydown = e => { if(e.key === "Enter") $("btnEntrarEmail").click(); };
+$("btnPrimeiroAcesso").onclick = async () => {
+  const email = $("inpLoginEmail").value.trim().toLowerCase(), senha = $("inpLoginSenha").value;
+  if(!email || !senha) return msgLogin("Escreva seu e-mail e a senha que você quer usar, depois clique em 'Primeiro acesso'.");
+  fluxoEmail = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, senha);
+    await sendEmailVerification(cred.user);
+    await signOut(auth);
+    msgLogin("Pronto! Mandamos um link de confirmação para " + email + ". Abra o Outlook (veja também o Lixo eletrônico), clique no link e depois volte aqui e clique em 'Entrar'.");
+  } catch(e){ msgLogin(erroLogin(e)); }
+  finally { fluxoEmail = false; }
+};
+$("btnEsqueci").onclick = async () => {
+  const email = $("inpLoginEmail").value.trim().toLowerCase();
+  if(!email) return msgLogin("Escreva seu e-mail e clique de novo em 'Esqueci a senha'.");
+  try { await sendPasswordResetEmail(auth, email); msgLogin("Se esse e-mail tiver cadastro, chega um link para criar uma senha nova. Veja o Outlook (e o Lixo eletrônico)."); }
+  catch(e){ msgLogin(erroLogin(e)); }
 };
 $("btnLogout").onclick = () => signOut(auth);
-onAuthStateChanged(auth, async user => {
+async function verificarAdmin(user){
   adminUser = user;
   const email = (user?.email || "").toLowerCase();
-  isDono = !!user && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email);
+  isDono = !!user && user.emailVerified && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email);
   isAdmin = isDono;
-  if(user && !isDono){
+  if(user && !isDono && user.emailVerified){
     try { isAdmin = (await getDoc(doc(db,"admins",email))).exists(); } catch(e){ isAdmin = false; }
   }
-  if(user && !isAdmin){ toast(`${user.email} não é admin. Peça para o responsável te adicionar.`); signOut(auth); return; }
+  if(user && !isAdmin){
+    msgLogin(`${user.email} não está cadastrado como admin. Peça para o responsável te adicionar.`);
+    toast(`${user.email} não é admin.`); await signOut(auth); return;
+  }
+  atualizarTelaAdmin();
+}
+onAuthStateChanged(auth, async user => {
+  if(fluxoEmail) return;
+  if(user && !user.emailVerified){ await signOut(auth); return; }
+  await verificarAdmin(user);
+});
+function atualizarTelaAdmin(){
+  const user = adminUser;
   $("btnAdmins").classList.toggle("hidden", !isDono);
   $("btnLogin").classList.toggle("hidden", !!user);
   $("btnLogout").classList.toggle("hidden", !user);
   $("adminTag").classList.toggle("hidden", !isAdmin);
   document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden", !isAdmin));
   renderTudo();
-});
+}
 
 /* ---------- dados em tempo real ---------- */
 onSnapshot(query(collection(db,"moveis"), orderBy("nome")), snap => {

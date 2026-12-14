@@ -6,11 +6,13 @@ service cloud.firestore {
     // Dono: sempre admin e o único que gerencia outros admins
     function isDono() {
       return request.auth != null
+        && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['riandesousamelo@gmail.com'];
     }
     // Admin: dono ou alguém cadastrado na coleção "admins" (id = e-mail em minúsculas)
     function isAdmin() {
       return isDono() || (request.auth != null
+        && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())));
     }
 
