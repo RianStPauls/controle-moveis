@@ -61,7 +61,17 @@
   .chip.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
   .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
   .room{background:#fff;border-radius:10px;border:1px solid var(--blue4);border-top:4px solid var(--ruby)}
-  .room .hd{padding:12px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--blue4)}
+  .rooms{align-items:start;grid-template-columns:1fr!important;gap:10px!important}
+  .room.aberta .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:28px}
+  .room .hd{padding:12px 14px;display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;
+       text-align:left;color:inherit;font-family:inherit;cursor:pointer;min-height:56px}
+  .room .hd:hover{background:var(--bg)}
+  .room.aberta .hd{border-bottom:1px solid var(--blue4)}
+  .room .seta{font-size:16px;color:var(--ruby);transition:transform .2s;display:inline-block;width:24px;text-align:center}
+  .room.aberta .seta{transform:rotate(180deg)}
+  .room .corpo{display:none}
+  .room.aberta .corpo{display:block}
+  .abrefecha{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 12px}
   .room .hd .t{font-weight:700;font-size:15px;flex:1}
   .room .hd .c{font-size:11px;color:var(--blue2)}
   .pend{background:var(--red4);color:var(--ruby);font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
@@ -211,6 +221,8 @@
     </div>
     <div id="progressoInv" class="progress hidden"></div>
     <div id="chipsCat" class="chips"></div>
+    <div class="abrefecha"><button type="button" class="btn btn-ghost btn-sm" id="btnAbrirTodas">Abrir todas</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnFecharTodas">Fechar todas</button></div>
     <div id="listaSalas" class="rooms"></div>
   </section>
 
@@ -557,6 +569,7 @@ function renderChips(){
 }
 function pendentesDaSala(id){ return alteracoes.filter(a=>a.salaId===id && a.status==="pendente").length; }
 
+const salasAbertas = new Set();
 function renderSalas(){
   const busca = $("buscaSala").value.trim().toLowerCase();
   const lista = salas.filter(s=>s.categoria===catAtual && s.nome.toLowerCase().includes(busca));
@@ -569,13 +582,17 @@ function renderSalas(){
       .map(([mid,q])=>({m:movelPorId(mid), mid, q}))
       .sort((a,b)=>(a.m?.nome||"").localeCompare(b.m?.nome||""));
     const pend = pendentesDaSala(s.id);
+    const aberta = salasAbertas.has(s.id);
+    const total = itens.reduce((t,i)=>t+Number(i.q),0);
     return `
-    <div class="room">
-      <div class="hd">
-        <div><div class="t">${esc(s.nome)}</div><div class="c">${esc(s.categoria)}</div></div>
+    <div class="room ${aberta ? "aberta" : ""}">
+      <button type="button" class="hd" data-toggle="${s.id}" aria-expanded="${aberta}">
+        <div><div class="t">${esc(s.nome)}</div><div class="c">${itens.length} tipos · ${total} itens</div></div>
         <div style="flex:1"></div>
         ${pend ? `<span class="pend">${pend} pendente${pend>1?"s":""}</span>` : ""}
-      </div>
+        <span class="seta" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="corpo">
       <ul class="items">
         ${itens.length ? itens.map(i=>`
           <li class="clicavel" data-item-sala="${s.id}" data-item-movel="${i.mid}" title="Tocar para alterar">
@@ -590,14 +607,24 @@ function renderSalas(){
                      <button class="btn btn-ghost btn-sm" data-del-sala="${s.id}">Excluir</button>` : ""}
         <button class="btn btn-ruby btn-sm" data-qtd="${s.id}">${isAdmin ? "Alterar móveis" : "Sugerir alteração"}</button>
       </div>
+      </div>
     </div>`;
   }).join("");
+  document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{
+    const id = b.dataset.toggle;
+    salasAbertas.has(id) ? salasAbertas.delete(id) : salasAbertas.add(id);
+    const card = b.closest(".room");
+    card.classList.toggle("aberta", salasAbertas.has(id));
+    b.setAttribute("aria-expanded", salasAbertas.has(id));
+  });
   document.querySelectorAll("[data-qtd]").forEach(b=>b.onclick=()=>abrirQtd(b.dataset.qtd));
   document.querySelectorAll("[data-item-sala]").forEach(li=>li.onclick=()=>abrirQtd(li.dataset.itemSala, li.dataset.itemMovel));
   document.querySelectorAll("[data-edit-sala]").forEach(b=>b.onclick=()=>abrirSala(b.dataset.editSala));
   document.querySelectorAll("[data-del-sala]").forEach(b=>b.onclick=()=>excluirSala(b.dataset.delSala));
 }
 $("buscaSala").oninput = renderSalas;
+$("btnAbrirTodas").onclick = () => { salas.filter(s=>s.categoria===catAtual).forEach(s=>salasAbertas.add(s.id)); renderSalas(); };
+$("btnFecharTodas").onclick = () => { salasAbertas.clear(); renderSalas(); };
 
 let salaEditando = null;
 $("btnNovaSala").onclick = () => abrirSala(null);
