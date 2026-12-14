@@ -11,9 +11,12 @@ service cloud.firestore {
     }
     // Admin: dono ou alguém cadastrado na coleção "admins" (id = e-mail em minúsculas)
     function isAdmin() {
+      // e-mail confirmado (conta Google) OU conta criada pelo dono (uid salvo no cadastro)
       return isDono() || (request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('ativo', true) != false
+        && (request.auth.token.email_verified == true
+            || get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('uid', '') == request.auth.uid));
     }
 
     match /admins/{email} {

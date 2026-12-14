@@ -205,6 +205,7 @@
   <span id="adminTag" class="admin-tag hidden">ADMIN</span>
   <button id="btnLogin" class="btn btn-ghost btn-sm">Entrar como admin</button>
   <button id="btnAdmins" class="btn btn-ghost btn-sm hidden">Administradores</button>
+  <button id="btnTrocarSenha" class="btn btn-ghost btn-sm hidden">Trocar senha</button>
   <button id="btnLogout" class="btn btn-ghost btn-sm hidden">Sair</button>
 </header>
 
@@ -309,7 +310,7 @@
 <div class="modal-bg" id="modalLogin">
   <div class="modal">
     <h3>Entrar como admin</h3>
-    <p class="hint">Use o e-mail da escola (Outlook) e uma senha. Só funciona para e-mails cadastrados como admin.</p>
+    <p class="hint">Use o e-mail e a senha que o responsável criou para você.</p>
     <div class="field"><label>E-mail</label><input id="inpLoginEmail" type="email" autocapitalize="off" autocomplete="username" placeholder="nome@stpauls.br"></div>
     <div class="field"><label>Senha</label><input id="inpLoginSenha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></div>
     <div id="msgLogin" class="hint hidden" style="color:var(--ruby);margin-bottom:10px"></div>
@@ -317,8 +318,7 @@
       <button class="btn btn-ruby" id="btnEntrarEmail" style="flex:1">Entrar</button>
     </div>
     <div class="act" style="justify-content:space-between;margin-top:10px;flex-wrap:wrap">
-      <button class="btn btn-ghost btn-sm" id="btnPrimeiroAcesso">Primeiro acesso (criar senha)</button>
-      <button class="btn btn-ghost btn-sm" id="btnEsqueci">Esqueci a senha</button>
+      <span class="hint">Esqueceu a senha? Peça para o responsável criar uma nova.</span>
     </div>
     <div style="border-top:1px solid var(--blue4);margin:16px 0 0;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <button class="btn btn-ghost btn-sm" id="btnEntrarGoogle">Entrar com conta Google</button>
@@ -331,13 +331,14 @@
 <div class="modal-bg" id="modalAdmins">
   <div class="modal">
     <h3>Administradores</h3>
-    <p class="hint">Admins podem aprovar pedidos e editar tudo direto. A pessoa entra em "Entrar como admin" com o e-mail cadastrado aqui: na primeira vez clica em "Primeiro acesso", cria uma senha e confirma pelo link que chega no Outlook. Só você (dono) adiciona ou remove admins.</p>
+    <p class="hint">Admins aprovam pedidos e editam tudo direto. Aqui você cria o acesso com uma <b>senha inicial</b> e passa para a pessoa. Ela entra em "Entrar como admin" com o e-mail e essa senha, e depois pode trocar em "Trocar senha". Não precisa de e-mail de confirmação.</p>
     <div id="listaAdmins" style="margin:12px 0"></div>
     <div class="field"><label>Nome</label><input id="inpAdminNome" maxlength="60" placeholder="Ex.: Rodrigo"></div>
-    <div class="field"><label>E-mail</label><input id="inpAdminEmail" type="email" autocapitalize="off" placeholder="nome@stpauls.br"></div>
+    <div class="field"><label>E-mail (é o login da pessoa)</label><input id="inpAdminEmail" type="email" autocapitalize="off" placeholder="nome@stpauls.br"></div>
+    <div class="field"><label>Senha inicial (mínimo 6 caracteres)</label><input id="inpAdminSenha" type="text" autocapitalize="off" autocomplete="off" placeholder="Ex.: Moveis2026"></div>
     <div class="act">
       <button class="btn btn-ghost" data-close>Fechar</button>
-      <button class="btn btn-ruby" id="btnAddAdmin">Adicionar admin</button>
+      <button class="btn btn-ruby" id="btnAddAdmin">Criar acesso de admin</button>
     </div>
   </div>
 </div>
@@ -446,7 +447,7 @@ const predioDe = c => PREDIOS.find(p => p.cats.includes(c))?.nome || "";
 /* ===================================================================== */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver,
+import { initializeAuth, browserLocalPersistence, inMemoryPersistence, browserPopupRedirectResolver, updatePassword,
   GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -529,11 +530,6 @@ $("btnEntrarEmail").onclick = async () => {
   fluxoEmail = true;
   try {
     const cred = await signInWithEmailAndPassword(auth, email, senha);
-    if(!cred.user.emailVerified){
-      await sendEmailVerification(cred.user);
-      await signOut(auth);
-      return msgLogin("Falta confirmar o e-mail. Mandamos o link de novo — abra seu Outlook (veja também o Lixo eletrônico), clique no link e depois entre aqui.");
-    }
     fluxoEmail = false;
     await verificarAdmin(cred.user);
     if(isAdmin) closeModals();
@@ -541,7 +537,7 @@ $("btnEntrarEmail").onclick = async () => {
   finally { fluxoEmail = false; }
 };
 $("inpLoginSenha").onkeydown = e => { if(e.key === "Enter") $("btnEntrarEmail").click(); };
-$("btnPrimeiroAcesso").onclick = async () => {
+const __naoUsado1 = async () => {
   const email = $("inpLoginEmail").value.trim().toLowerCase(), senha = $("inpLoginSenha").value;
   if(!email || !senha) return msgLogin("Escreva seu e-mail e a senha que você quer usar, depois clique em 'Primeiro acesso'.");
   fluxoEmail = true;
@@ -553,7 +549,7 @@ $("btnPrimeiroAcesso").onclick = async () => {
   } catch(e){ msgLogin(erroLogin(e)); }
   finally { fluxoEmail = false; }
 };
-$("btnEsqueci").onclick = async () => {
+const __naoUsado2 = async () => {
   const email = $("inpLoginEmail").value.trim().toLowerCase();
   if(!email) return msgLogin("Escreva seu e-mail e clique de novo em 'Esqueci a senha'.");
   try { await sendPasswordResetEmail(auth, email); msgLogin("Se esse e-mail tiver cadastro, chega um link para criar uma senha nova. Veja o Outlook (e o Lixo eletrônico)."); }
@@ -565,8 +561,12 @@ async function verificarAdmin(user){
   const email = (user?.email || "").toLowerCase();
   isDono = !!user && user.emailVerified && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email);
   isAdmin = isDono;
-  if(user && !isDono && user.emailVerified){
-    try { isAdmin = (await getDoc(doc(db,"admins",email))).exists(); } catch(e){ isAdmin = false; }
+  if(user && !isDono){
+    try {
+      const d = await getDoc(doc(db,"admins",email));
+      const a = d.exists() ? d.data() : null;
+      isAdmin = !!a && a.ativo !== false && (user.emailVerified || a.uid === user.uid);
+    } catch(e){ isAdmin = false; }
   }
   if(user && !isAdmin){
     msgLogin(`${user.email} não está cadastrado como admin. Peça para o responsável te adicionar.`);
@@ -576,12 +576,12 @@ async function verificarAdmin(user){
 }
 onAuthStateChanged(auth, async user => {
   if(fluxoEmail) return;
-  if(user && !user.emailVerified){ await signOut(auth); return; }
   await verificarAdmin(user);
 });
 function atualizarTelaAdmin(){
   const user = adminUser;
   $("btnAdmins").classList.toggle("hidden", !isDono);
+  $("btnTrocarSenha").classList.toggle("hidden", !(user && isAdmin && user.providerData?.some(p=>p.providerId==="password")));
   $("btnLogin").classList.toggle("hidden", !!user);
   $("btnLogout").classList.toggle("hidden", !user);
   $("adminTag").classList.toggle("hidden", !isAdmin);
@@ -1194,7 +1194,7 @@ async function carregarAdmins(){
   $("listaAdmins").innerHTML = `<div class="hint">Carregando...</div>`;
   try {
     const snap = await getDocs(collection(db,"admins"));
-    const outros = snap.docs.map(d=>({email:d.id, ...d.data()})).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+    const outros = snap.docs.map(d=>({email:d.id, ...d.data()})).filter(a=>a.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
     $("listaAdmins").innerHTML =
       ADMIN_EMAILS.map(e=>`<div class="hcard"><div class="linha1"><b>${esc(e)}</b><span class="st aprovada">Dono</span></div></div>`).join("") +
       (outros.length ? outros.map(a=>`
@@ -1203,22 +1203,55 @@ async function carregarAdmins(){
         : `<div class="hint">Nenhum outro admin ainda.</div>`);
     document.querySelectorAll("[data-rem-admin]").forEach(b=>b.onclick=async()=>{
       if(!confirm(`Tirar o acesso de admin de ${b.dataset.remAdmin}?`)) return;
-      try { await deleteDoc(doc(db,"admins",b.dataset.remAdmin)); toast("Admin removido."); carregarAdmins(); }
+      try { await updateDoc(doc(db,"admins",b.dataset.remAdmin), {ativo:false}); toast("Admin removido."); carregarAdmins(); }
       catch(e){ toast("Erro: " + e.message); }
     });
   } catch(e){ $("listaAdmins").innerHTML = `<div class="hint">Erro ao carregar: ${esc(e.message)}</div>`; }
 }
-$("btnAdmins").onclick = () => { $("inpAdminNome").value=""; $("inpAdminEmail").value=""; openModal("modalAdmins"); carregarAdmins(); };
+$("btnAdmins").onclick = () => { ["inpAdminNome","inpAdminEmail","inpAdminSenha"].forEach(i=>$(i).value=""); openModal("modalAdmins"); carregarAdmins(); };
+// cria a conta da pessoa num "app secundário", para não deslogar você
+let appCriacao = null;
+function authCriacao(){
+  if(!appCriacao) appCriacao = initializeApp(firebaseConfig, "criacao-admins");
+  return initializeAuth(appCriacao, { persistence: inMemoryPersistence });
+}
+let __authCriacao = null;
 $("btnAddAdmin").onclick = async () => {
   const nome = $("inpAdminNome").value.trim();
   const email = $("inpAdminEmail").value.trim().toLowerCase();
+  const senha = $("inpAdminSenha").value;
   if(!nome) return toast("Coloque o nome.");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("E-mail inválido.");
   if(ADMIN_EMAILS.includes(email)) return toast("Esse já é o dono.");
+  if(senha.length < 6) return toast("A senha inicial precisa de pelo menos 6 caracteres.");
+  $("btnAddAdmin").disabled = true;
   try {
-    await setDoc(doc(db,"admins",email), {nome, adicionadoPor: adminUser.email, criadoEm: serverTimestamp()});
-    toast(`${nome} agora é admin.`); $("inpAdminNome").value=""; $("inpAdminEmail").value=""; carregarAdmins();
-  } catch(e){ toast("Erro: " + e.message); }
+    // já existiu e foi removido? só reativa
+    const ant = await getDoc(doc(db,"admins",email));
+    if(ant.exists() && ant.data().uid){
+      await updateDoc(doc(db,"admins",email), {nome, ativo:true});
+      toast(`${nome} voltou a ser admin (a senha continua a mesma de antes).`);
+    } else {
+      if(!__authCriacao) __authCriacao = authCriacao();
+      const cred = await createUserWithEmailAndPassword(__authCriacao, email, senha);
+      await setDoc(doc(db,"admins",email), {nome, uid: cred.user.uid, ativo: true, adicionadoPor: adminUser.email, criadoEm: serverTimestamp()});
+      await signOut(__authCriacao);
+      alert(`Acesso criado!\n\nPasse para ${nome}:\nLogin: ${email}\nSenha: ${senha}\n\nEla entra em "Entrar como admin" e pode trocar a senha depois.`);
+    }
+    ["inpAdminNome","inpAdminEmail","inpAdminSenha"].forEach(i=>$(i).value=""); carregarAdmins();
+  } catch(e){
+    if(e.code === "auth/email-already-in-use")
+      toast("Esse e-mail já tem uma conta antiga no sistema. Me avise (ou apague em Firebase > Authentication > Usuários) e crie de novo.");
+    else if(e.code === "auth/weak-password") toast("Senha fraca: use pelo menos 6 caracteres.");
+    else toast("Erro: " + e.message);
+  } finally { $("btnAddAdmin").disabled = false; }
+};
+$("btnTrocarSenha").onclick = async () => {
+  const nova = prompt("Nova senha (mínimo 6 caracteres):");
+  if(nova === null) return;
+  if(nova.length < 6) return toast("A senha precisa de pelo menos 6 caracteres.");
+  try { await updatePassword(auth.currentUser, nova); toast("Senha trocada!"); }
+  catch(e){ toast(e.code === "auth/requires-recent-login" ? "Por segurança, saia, entre de novo e troque a senha." : "Erro: " + e.message); }
 };
 
 function nomeAdmin(){ return nomeAtual() || adminUser?.displayName || adminUser?.email || "Admin"; }
