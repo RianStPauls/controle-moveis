@@ -59,6 +59,10 @@
   /* Salas */
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
   .chip{border:1px solid var(--blue3);background:#fff;color:var(--indigo);border-radius:20px;padding:7px 14px;font-size:13px;font-weight:700}
+  .chips.predios{margin-bottom:10px}
+  .chip.predio{font-size:14px;padding:9px 16px;border-radius:10px;border-color:var(--indigo)}
+  .chip.predio span{font-weight:400;opacity:.7;margin-left:4px}
+  .chip.predio.active{background:var(--ruby);border-color:var(--ruby)}
   .chip.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
   .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
   .room{background:#fff;border-radius:10px;border:1px solid var(--blue4);border-top:4px solid var(--ruby)}
@@ -72,6 +76,16 @@
   .room.aberta .seta{transform:rotate(180deg)}
   .room .corpo{display:none}
   .room.aberta .corpo{display:block}
+  h3.sec{font-size:16px;margin:4px 0 10px}
+  .hlista{padding:10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .hcard{background:#fff;border:1px solid var(--blue4);border-left:4px solid var(--blue3);border-radius:8px;padding:10px 12px;
+         display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  .hlista .hcard{margin-bottom:0}
+  .hcard.aprovada{border-left-color:var(--green1)}
+  .hcard.recusada{border-left-color:var(--ruby)}
+  .hcard .linha1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+  .hcard .meta{font-size:12px;color:var(--blue2)}
+  .hcard .ac{display:flex;gap:8px;margin-top:6px}
   .abrefecha{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 12px}
   .room .hd .t{font-weight:700;font-size:15px;flex:1}
   .room .hd .c{font-size:11px;color:var(--blue2)}
@@ -221,6 +235,7 @@
       <button class="btn btn-ruby admin-only hidden" id="btnNovaSala">+ Adicionar sala</button>
     </div>
     <div id="progressoInv" class="progress hidden"></div>
+    <div id="chipsPredio" class="chips predios"></div>
     <div id="chipsCat" class="chips"></div>
     <div class="abrefecha"><button type="button" class="btn btn-ghost btn-sm" id="btnAbrirTodas">Abrir todas</button>
       <button type="button" class="btn btn-ghost btn-sm" id="btnFecharTodas">Fechar todas</button></div>
@@ -235,10 +250,14 @@
     </div>
     <p class="hint" style="margin:-8px 0 14px">Pedidos esperando aprovação. Depois de aceitos ou recusados, eles vão para o Histórico.</p>
     <div id="blocoMoveisPend" class="hidden">
-      <h3 style="font-size:16px;margin:4px 0 10px">Móveis novos para o catálogo</h3>
+      <h3 class="sec">Móveis novos para o catálogo</h3>
       <div id="gridMoveisPend" class="grid" style="margin-bottom:24px"></div>
-      <h3 style="font-size:16px;margin:4px 0 10px">Mudanças de quantidade</h3>
     </div>
+    <div id="blocoNomesPend" class="hidden">
+      <h3 class="sec">Mudanças de nome</h3>
+      <div id="listaNomesPend" style="margin-bottom:24px"></div>
+    </div>
+    <h3 class="sec">Mudanças de quantidade</h3>
     <div class="tablewrap">
       <table>
         <thead><tr>
@@ -252,23 +271,15 @@
   <!-- PÁGINA 4 -->
   <section id="page-historico" class="hidden">
     <div class="toolbar">
-      <h2>Histórico de mudanças</h2>
+      <h2>Histórico de aprovações</h2>
       <input class="search" id="buscaHist" placeholder="Buscar sala, móvel ou pessoa...">
       <select class="search" id="filtroStatusHist">
-        <option value="aprovada">Aprovadas</option>
-        <option value="recusada">Recusadas</option>
         <option value="todas">Aprovadas e recusadas</option>
+        <option value="aprovada">Só aprovadas</option>
+        <option value="recusada">Só recusadas</option>
       </select>
-      <select class="search" id="filtroCatHist"></select>
     </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr>
-          <th>Data do pedido</th><th>Andar / categoria</th><th>Sala</th><th>Móvel</th><th>O que mudou</th><th>Quem pediu</th><th>Quem aprovou</th><th>Quando</th><th>Status</th>
-        </tr></thead>
-        <tbody id="tbodyHist"></tbody>
-      </table>
-    </div>
+    <div id="gruposHist" class="rooms"></div>
   </section>
 </main>
 
@@ -289,6 +300,20 @@
     <div class="act" style="margin-top:14px">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarMovel">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOVO NOME -->
+<div class="modal-bg" id="modalNome">
+  <div class="modal">
+    <h3>Sugerir outro nome</h3>
+    <p class="hint" id="hintNome"></p>
+    <div class="field"><label>Nome atual</label><input id="inpNomeAtual" disabled></div>
+    <div class="field"><label>Nome sugerido</label><input id="inpNomeNovo" maxlength="80" placeholder="Ex.: Cadeira empilhável azul"></div>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnEnviarNome">Enviar para aprovação</button>
     </div>
   </div>
 </div>
@@ -367,19 +392,17 @@ const firebaseConfig = {
 //    Precisa ser o MESMO e-mail colocado nas regras do Firestore.
 const ADMIN_EMAILS = ["riandesousamelo@gmail.com"];
 
-// Categorias (andares/seções) que aparecem no filtro da página Salas
-const CATEGORIAS = [
-  "Pre-Prep / Reception, Nursery e J1",
-  "Prep / J1 - J2",
-  "Senior",
-  "Sixth Form",
-  "Music / Arts",
-  "Science Department",
-  "Sport",
-  "Área Administrativa",
-  "Refeitório",
-  "Biblioteca"
+// Prédios e seus andares/categorias (página Salas)
+const PREDIOS = [
+  { nome: "Prédio principal", cats: ["Pre-Prep / Reception, Nursery e J1", "Prep / J1 - J2", "Senior", "Sixth Form"] },
+  { nome: "Acadêmico",        cats: ["Biblioteca", "Music / Arts", "Science Department", "Operações"] },
+  { nome: "Sport Center",     cats: ["Sport", "Multiuso", "Quadras subsolo"] },
+  { nome: "Garagem",          cats: ["Garagem"] },
+  { nome: "Áreas livres",     cats: ["Áreas livres"] },
+  { nome: "Outros",           cats: ["Área Administrativa", "Refeitório"] }
 ];
+const CATEGORIAS = PREDIOS.flatMap(p => p.cats);
+const predioDe = c => PREDIOS.find(p => p.cats.includes(c))?.nome || "";
 
 /* ===================================================================== */
 
@@ -403,6 +426,7 @@ let moveisPend = [];  // sugeridos, esperando aprovação      // {id, nome, fot
 let salas = [];       // {id, nome, categoria, itens:{movelId:qtd}}
 let alteracoes = [];  // {id, ...}
 let catAtual = CATEGORIAS[0];
+let predioAtual = PREDIOS[0].nome;
 let movelEditando = null;
 let fotoAtual = null;
 let salaQtd = null;
@@ -503,10 +527,13 @@ function renderMoveis(){
         ${isAdmin ? `<div class="ac">
           <button class="btn btn-ghost btn-sm" data-edit-movel="${m.id}">Editar</button>
           <button class="btn btn-ghost btn-sm" data-del-movel="${m.id}">Excluir</button>
-        </div>` : ""}
+        </div>` : `<div class="ac">
+          <button class="btn btn-ghost btn-sm" data-nome-movel="${m.id}">Sugerir outro nome</button>
+        </div>`}
       </div>
     </div>`).join("");
   document.querySelectorAll("[data-edit-movel]").forEach(b=>b.onclick=()=>abrirMovel(b.dataset.editMovel));
+  document.querySelectorAll("[data-nome-movel]").forEach(b=>b.onclick=()=>abrirNome(b.dataset.nomeMovel));
   document.querySelectorAll("[data-del-movel]").forEach(b=>b.onclick=()=>excluirMovel(b.dataset.delMovel));
 }
 $("buscaMovel").oninput = renderMoveis;
@@ -575,8 +602,17 @@ $("btnSalvarMovel").onclick = async () => {
   const nome = $("inpNomeMovel").value.trim();
   if(!nome) return toast("Coloque o nome do móvel.");
   if(movelEditando){
-    try { await updateDoc(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null}); closeModals(); toast("Móvel salvo!"); }
-    catch(e){ toast("Erro ao salvar: " + e.message); }
+    const antes = movelPorId(movelEditando)?.nome;
+    try {
+      const b = writeBatch(db);
+      b.update(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null});
+      if(antes && antes !== nome)
+        b.set(doc(collection(db,"alteracoes")), {tipo:"nome", movelId: movelEditando, movelNome: antes, nomeNovo: nome,
+          autor: nomeAdmin(), status: "aprovada", criadoEm: serverTimestamp(),
+          decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
+      await b.commit();
+      closeModals(); toast("Móvel salvo!");
+    } catch(e){ toast("Erro ao salvar: " + e.message); }
     return;
   }
   if(!fotoAtual) return toast("A foto é obrigatória para móvel novo.");
@@ -616,23 +652,52 @@ async function excluirMovel(id){
   catch(e){ toast("Erro: " + e.message); }
 }
 
+/* sugerir outro nome */
+let movelNome = null;
+function abrirNome(id){
+  if(!nomeAtual()){ $("nomeUsuario").focus(); return toast("Digite seu nome lá em cima antes de sugerir."); }
+  const m = movelPorId(id); if(!m) return;
+  if(alteracoes.some(a=>a.tipo==="nome" && a.status==="pendente" && a.movelId===id))
+    return toast("Já tem uma sugestão de nome esperando aprovação para esse móvel.");
+  movelNome = id;
+  $("hintNome").textContent = `A sugestão vai para aprovação do admin, no nome de ${nomeAtual()}.`;
+  $("inpNomeAtual").value = m.nome;
+  $("inpNomeNovo").value = "";
+  openModal("modalNome");
+  setTimeout(()=>$("inpNomeNovo").focus(), 50);
+}
+$("btnEnviarNome").onclick = async () => {
+  const m = movelPorId(movelNome);
+  const novo = $("inpNomeNovo").value.trim();
+  if(!novo) return toast("Escreva o nome sugerido.");
+  if(semAcento(novo) === semAcento(m.nome)) return toast("O nome é igual ao atual.");
+  if([...moveis, ...moveisPend].some(x => x.id!==m.id && semAcento(x.nome) === semAcento(novo))) return toast("Já existe um móvel com esse nome.");
+  try {
+    await addDoc(collection(db,"alteracoes"), {tipo:"nome", movelId: m.id, movelNome: m.nome, nomeNovo: novo,
+      autor: nomeAtual(), status: "pendente", criadoEm: serverTimestamp()});
+    closeModals(); toast("Enviado! Aguardando aprovação do admin.");
+  } catch(e){ toast("Erro: " + e.message); }
+};
+
 /* =====================================================================
    PÁGINA 2 — SALAS
    ===================================================================== */
 function renderChips(){
-  $("chipsCat").innerHTML = CATEGORIAS.map(c=>{
-    const n = salas.filter(s=>s.categoria===c).length;
-    return `<button class="chip ${c===catAtual?"active":""}" data-cat="${esc(c)}">${esc(c)} (${n})</button>`;
-  }).join("");
+  const conta = cats => salas.filter(s=>cats.includes(s.categoria)).length;
+  $("chipsPredio").innerHTML = PREDIOS.map(p =>
+    `<button class="chip predio ${p.nome===predioAtual?"active":""}" data-predio="${esc(p.nome)}">${esc(p.nome)} <span>${conta(p.cats)}</span></button>`).join("");
+  const p = PREDIOS.find(x=>x.nome===predioAtual);
+  $("chipsCat").innerHTML = p.cats.length > 1 ? p.cats.map(c =>
+    `<button class="chip ${c===catAtual?"active":""}" data-cat="${esc(c)}">${esc(c)} (${conta([c])})</button>`).join("") : "";
+  $("chipsCat").classList.toggle("hidden", p.cats.length <= 1);
+  document.querySelectorAll("[data-predio]").forEach(b=>b.onclick=()=>{
+    predioAtual = b.dataset.predio; catAtual = PREDIOS.find(x=>x.nome===predioAtual).cats[0]; renderChips(); renderSalas(); });
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{ catAtual=b.dataset.cat; renderChips(); renderSalas(); });
-  const opts = CATEGORIAS.map(c=>`<option>${esc(c)}</option>`).join("");
+  const opts = PREDIOS.map(p => `<optgroup label="${esc(p.nome)}">${p.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`).join("");
   $("inpCatSala").innerHTML = opts;
   const fa = $("filtroCatAlt").value;
   $("filtroCatAlt").innerHTML = `<option value="">Todas as categorias</option>` + opts;
   $("filtroCatAlt").value = fa;
-  const fh = $("filtroCatHist").value;
-  $("filtroCatHist").innerHTML = `<option value="">Todas as categorias</option>` + opts;
-  $("filtroCatHist").value = fh;
 }
 function pendentesDaSala(id){ return alteracoes.filter(a=>a.salaId===id && a.status==="pendente").length; }
 
@@ -953,16 +1018,47 @@ async function decidirMovel(id, aprovar){
   } catch(e){ toast("Erro: " + e.message); }
 }
 
+function renderNomesPend(){
+  const lista = alteracoes.filter(a => a.tipo==="nome" && a.status==="pendente");
+  $("blocoNomesPend").classList.toggle("hidden", !lista.length);
+  $("listaNomesPend").innerHTML = lista.map(a => `
+    <div class="hcard">
+      <div class="linha1"><span class="arrow"><span class="de">${esc(a.movelNome)}</span> → <span class="para">${esc(a.nomeNovo)}</span></span></div>
+      <div class="meta">Pedido por <b>${esc(a.autor)}</b> em ${fmtData(a.criadoEm)}</div>
+      ${isAdmin ? `<div class="ac"><button class="btn btn-green btn-sm" data-aprovar-nome="${a.id}">Aceitar</button>
+        <button class="btn btn-ghost btn-sm" data-recusar-nome="${a.id}">Recusar</button></div>` : ""}
+    </div>`).join("");
+  document.querySelectorAll("[data-aprovar-nome]").forEach(b=>b.onclick=()=>decidirNome(b.dataset.aprovarNome,true));
+  document.querySelectorAll("[data-recusar-nome]").forEach(b=>b.onclick=()=>decidirNome(b.dataset.recusarNome,false));
+}
+async function decidirNome(id, aprovar){
+  const a = alteracoes.find(x=>x.id===id);
+  const m = movelPorId(a.movelId);
+  const fim = {status: aprovar ? "aprovada" : "recusada", decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()};
+  try {
+    const b = writeBatch(db);
+    if(aprovar){
+      if(!m) throw new Error("Esse móvel não existe mais.");
+      if(moveis.some(x => x.id!==m.id && semAcento(x.nome)===semAcento(a.nomeNovo))) throw new Error("Já existe outro móvel com esse nome.");
+      b.update(doc(db,"moveis",m.id), {nome: a.nomeNovo});
+    }
+    b.update(doc(db,"alteracoes",id), fim);
+    await b.commit();
+    toast(aprovar ? "Nome alterado!" : "Sugestão de nome recusada.");
+  } catch(e){ toast("Erro: " + e.message); }
+}
+
 function renderAlteracoes(){
   renderMoveisPend();
+  renderNomesPend();
   const nPend = alteracoes.filter(a=>a.status==="pendente").length + moveisPend.length;
   $("badgePend").textContent = nPend;
   $("badgePend").classList.toggle("hidden", !nPend);
 
   const fc = $("filtroCatAlt").value;
-  const lista = alteracoes.filter(a => a.status==="pendente" && (!fc || a.categoria===fc));
+  const lista = alteracoes.filter(a => a.status==="pendente" && a.tipo!=="nome" && (!fc || a.categoria===fc));
   if(!lista.length){
-    $("tbodyAlt").innerHTML = `<tr><td colspan="7" class="empty">Nenhum pedido esperando aprovação.</td></tr>`;
+    $("tbodyAlt").innerHTML = `<tr><td colspan="7" class="empty">Nenhuma mudança de quantidade esperando aprovação.</td></tr>`;
     return;
   }
   $("tbodyAlt").innerHTML = lista.map(a=>`
@@ -987,34 +1083,65 @@ $("filtroCatAlt").onchange = renderAlteracoes;
    PÁGINA 4 — HISTÓRICO
    ===================================================================== */
 function nomeAdmin(){ return nomeAtual() || adminUser?.displayName || adminUser?.email || "Admin"; }
-function renderHistorico(){
-  const fs = $("filtroStatusHist").value, fc = $("filtroCatHist").value;
-  const busca = $("buscaHist").value.trim().toLowerCase();
-  const lista = alteracoes
-    .filter(a => a.status!=="pendente" && (fs==="todas" || a.status===fs) && (!fc || a.categoria===fc))
-    .filter(a => !busca || [a.salaNome,a.movelNome,a.autor,a.decididoPorNome,a.decididoPor].join(" ").toLowerCase().includes(busca))
-    .sort((x,y) => (y.decididoEm?.seconds ?? 9e12) - (x.decididoEm?.seconds ?? 9e12));
-  if(!lista.length){
-    $("tbodyHist").innerHTML = `<tr><td colspan="9" class="empty">Nada no histórico ainda.</td></tr>`;
-    return;
+const GRUPOS_HIST = [
+  { id: "novo",  titulo: "Móveis novos",            filtro: a => a.tipo === "novo_movel" },
+  { id: "qtd",   titulo: "Mudanças de quantidade",  filtro: a => !a.tipo || a.tipo === "quantidade" },
+  { id: "nome",  titulo: "Mudanças de nome",        filtro: a => a.tipo === "nome" }
+];
+const histAbertos = new Set();
+function cartaoHist(a){
+  const aprov = a.status === "aprovada";
+  let titulo, mudanca;
+  if(a.tipo === "nome"){
+    titulo = esc(a.movelNome);
+    mudanca = `<span class="de">${esc(a.movelNome)}</span> → <span class="para">${esc(a.nomeNovo)}</span>`;
+  } else if(a.tipo === "novo_movel"){
+    titulo = esc(a.movelNome);
+    mudanca = `<span class="para">Móvel novo no catálogo</span>` +
+      (a.salaId ? ` · ${esc(a.salaNome)}: <span class="de">${a.de}</span> → <span class="para">${a.para}</span>` : "");
+  } else {
+    titulo = `${esc(a.movelNome)} · ${esc(a.salaNome)}`;
+    mudanca = `<span class="de">${a.de}</span> → <span class="para">${a.para}</span>`;
   }
-  $("tbodyHist").innerHTML = lista.map(a=>`
-    <tr>
-      <td data-l="Pedido em">${fmtData(a.criadoEm)}</td>
-      <td data-l="Andar">${esc(a.categoria)}</td>
-      <td data-l="Sala">${esc(a.salaNome)}</td>
-      <td data-l="Móvel">${esc(a.movelNome)}</td>
-      <td data-l="Mudança" class="arrow">${a.tipo==="novo_movel"
-        ? `<span class="para">Móvel novo</span>${a.salaId ? `&nbsp;<span class="de">${a.de}</span> → <span class="para">${a.para}</span>` : ""}`
-        : `<span class="de">${a.de}</span> → <span class="para">${a.para}</span>`}</td>
-      <td data-l="Quem pediu">${esc(a.autor)}</td>
-      <td data-l="Quem aprovou">${esc(a.decididoPorNome || a.decididoPor || "-")}</td>
-      <td data-l="Decidido em">${fmtData(a.decididoEm)}</td>
-      <td data-l="Status"><span class="st ${a.status}">${a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
-    </tr>`).join("");
+  const local = a.categoria && a.categoria !== "—" ? `<div class="meta">${esc(predioDe(a.categoria))} · ${esc(a.categoria)}</div>` : "";
+  return `
+    <div class="hcard ${a.status}">
+      <div class="linha1"><span class="st ${a.status}">${aprov ? "✓ Aprovada" : "✕ Recusada"}</span><b>${titulo}</b></div>
+      <div class="arrow">${mudanca}</div>
+      ${local}
+      <div class="meta">Pedido por <b>${esc(a.autor)}</b> em ${fmtData(a.criadoEm)}</div>
+      <div class="meta">${aprov ? "Aprovado" : "Recusado"} por <b>${esc(a.decididoPorNome || a.decididoPor || "-")}</b> em ${fmtData(a.decididoEm)}</div>
+    </div>`;
+}
+function renderHistorico(){
+  const fs = $("filtroStatusHist").value;
+  const busca = semAcento($("buscaHist").value.trim());
+  const base = alteracoes
+    .filter(a => a.status !== "pendente" && (fs === "todas" || a.status === fs))
+    .filter(a => !busca || semAcento([a.salaNome,a.movelNome,a.nomeNovo,a.autor,a.decididoPorNome,a.categoria].join(" ")).includes(busca))
+    .sort((x,y) => (y.decididoEm?.seconds ?? 9e12) - (x.decididoEm?.seconds ?? 9e12));
+  $("gruposHist").innerHTML = GRUPOS_HIST.map(g => {
+    const lista = base.filter(g.filtro);
+    const nA = lista.filter(a=>a.status==="aprovada").length, nR = lista.length - nA;
+    const aberto = histAbertos.has(g.id) || (busca && lista.length);
+    return `
+    <div class="room ${aberto ? "aberta" : ""}">
+      <button type="button" class="hd" data-toggle-hist="${g.id}">
+        <div><div class="t">${g.titulo}</div>
+          <div class="c"><span style="color:var(--green1)">✓ ${nA} aprovada${nA===1?"":"s"}</span> · <span style="color:var(--ruby)">✕ ${nR} recusada${nR===1?"":"s"}</span></div></div>
+        <div style="flex:1"></div>
+        <span class="seta" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="corpo"><div class="hlista">${lista.length ? lista.map(cartaoHist).join("") : `<div class="empty">Nada por aqui ainda.</div>`}</div></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-toggle-hist]").forEach(b => b.onclick = () => {
+    const id = b.dataset.toggleHist;
+    histAbertos.has(id) ? histAbertos.delete(id) : histAbertos.add(id);
+    b.closest(".room").classList.toggle("aberta", histAbertos.has(id));
+  });
 }
 $("filtroStatusHist").onchange = renderHistorico;
-$("filtroCatHist").onchange = renderHistorico;
 $("buscaHist").oninput = renderHistorico;
 
 async function decidir(id, aprovar){
