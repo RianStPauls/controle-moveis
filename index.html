@@ -132,6 +132,7 @@
   <button data-page="moveis" class="active">Conheça os móveis</button>
   <button data-page="salas">Salas</button>
   <button data-page="alteracoes">Alterações <span id="badgePend" class="badge hidden">0</span></button>
+  <button data-page="historico">Histórico</button>
 </nav>
 
 <main>
@@ -162,21 +163,38 @@
   <!-- PÁGINA 3 -->
   <section id="page-alteracoes" class="hidden">
     <div class="toolbar">
-      <h2>Alterações feitas</h2>
-      <select class="search" id="filtroStatus">
-        <option value="todas">Todas</option>
-        <option value="pendente">Pendentes</option>
+      <h2>Alterações pendentes</h2>
+      <select class="search" id="filtroCatAlt"></select>
+    </div>
+    <p class="hint" style="margin:-8px 0 14px">Pedidos esperando aprovação. Depois de aceitos ou recusados, eles vão para o Histórico.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Data do pedido</th><th>Andar / categoria</th><th>Sala</th><th>Móvel</th><th>O que mudou</th><th>Quem pediu</th><th class="admin-only hidden">Ação</th>
+        </tr></thead>
+        <tbody id="tbodyAlt"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PÁGINA 4 -->
+  <section id="page-historico" class="hidden">
+    <div class="toolbar">
+      <h2>Histórico de mudanças</h2>
+      <input class="search" id="buscaHist" placeholder="Buscar sala, móvel ou pessoa...">
+      <select class="search" id="filtroStatusHist">
         <option value="aprovada">Aprovadas</option>
         <option value="recusada">Recusadas</option>
+        <option value="todas">Aprovadas e recusadas</option>
       </select>
-      <select class="search" id="filtroCatAlt"></select>
+      <select class="search" id="filtroCatHist"></select>
     </div>
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>Data</th><th>Andar / categoria</th><th>Sala</th><th>Móvel</th><th>O que mudou</th><th>Quem mudou</th><th>Status</th><th class="admin-only hidden">Ação</th>
+          <th>Data do pedido</th><th>Andar / categoria</th><th>Sala</th><th>Móvel</th><th>O que mudou</th><th>Quem pediu</th><th>Quem aprovou</th><th>Quando</th><th>Status</th>
         </tr></thead>
-        <tbody id="tbodyAlt"></tbody>
+        <tbody id="tbodyHist"></tbody>
       </table>
     </div>
   </section>
@@ -331,7 +349,7 @@ function nomeAtual(){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
   b.classList.add("active");
-  ["moveis","salas","alteracoes"].forEach(p=>$("page-"+p).classList.toggle("hidden", p!==b.dataset.page));
+  ["moveis","salas","alteracoes","historico"].forEach(p=>$("page-"+p).classList.toggle("hidden", p!==b.dataset.page));
 });
 
 /* ---------- login admin ---------- */
@@ -368,7 +386,7 @@ onSnapshot(query(collection(db,"alteracoes"), orderBy("criadoEm","desc")), snap 
   renderTudo();
 });
 
-function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes();
+function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes(); renderHistorico();
   $("btnCarregarInv").classList.toggle("hidden", !isAdmin || salas.length >= 100); }
 renderChips();
 
@@ -470,6 +488,9 @@ function renderChips(){
   const fa = $("filtroCatAlt").value;
   $("filtroCatAlt").innerHTML = `<option value="">Todas as categorias</option>` + opts;
   $("filtroCatAlt").value = fa;
+  const fh = $("filtroCatHist").value;
+  $("filtroCatHist").innerHTML = `<option value="">Todas as categorias</option>` + opts;
+  $("filtroCatHist").value = fh;
 }
 function pendentesDaSala(id){ return alteracoes.filter(a=>a.salaId===id && a.status==="pendente").length; }
 
@@ -652,7 +673,7 @@ $("btnSalvarQtd").onclick = async () => {
       const b = writeBatch(db);
       b.update(doc(db,"salas",salaQtd.id), { [`itens.${movelId}`]: para>0 ? para : deleteField() });
       b.set(doc(collection(db,"alteracoes")), {...registro, status:"aprovada",
-        decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+        decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
       await b.commit();
       toast("Alteração salva!");
     } else {
@@ -671,10 +692,10 @@ function renderAlteracoes(){
   $("badgePend").textContent = nPend;
   $("badgePend").classList.toggle("hidden", !nPend);
 
-  const fs = $("filtroStatus").value, fc = $("filtroCatAlt").value;
-  const lista = alteracoes.filter(a => (fs==="todas" || a.status===fs) && (!fc || a.categoria===fc));
+  const fc = $("filtroCatAlt").value;
+  const lista = alteracoes.filter(a => a.status==="pendente" && (!fc || a.categoria===fc));
   if(!lista.length){
-    $("tbodyAlt").innerHTML = `<tr><td colspan="8" class="empty">Nenhuma alteração por aqui.</td></tr>`;
+    $("tbodyAlt").innerHTML = `<tr><td colspan="7" class="empty">Nenhum pedido esperando aprovação.</td></tr>`;
     return;
   }
   $("tbodyAlt").innerHTML = lista.map(a=>`
@@ -685,24 +706,53 @@ function renderAlteracoes(){
       <td>${esc(a.movelNome)}</td>
       <td class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
       <td>${esc(a.autor)}</td>
-      <td><span class="st ${a.status}">${a.status==="pendente"?"Pendente":a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
-      <td class="admin-only ${isAdmin?"":"hidden"}">
-        ${a.status==="pendente" ? `
-          <button class="btn btn-green btn-sm" data-aprovar="${a.id}">Aceitar</button>
-          <button class="btn btn-ghost btn-sm" data-recusar="${a.id}">Recusar</button>` : ""}
+      <td class="admin-only ${isAdmin?"":"hidden"}" style="white-space:nowrap">
+        <button class="btn btn-green btn-sm" data-aprovar="${a.id}">Aceitar</button>
+        <button class="btn btn-ghost btn-sm" data-recusar="${a.id}">Recusar</button>
       </td>
     </tr>`).join("");
   document.querySelectorAll("[data-aprovar]").forEach(b=>b.onclick=()=>decidir(b.dataset.aprovar,true));
   document.querySelectorAll("[data-recusar]").forEach(b=>b.onclick=()=>decidir(b.dataset.recusar,false));
 }
-$("filtroStatus").onchange = renderAlteracoes;
 $("filtroCatAlt").onchange = renderAlteracoes;
+
+/* =====================================================================
+   PÁGINA 4 — HISTÓRICO
+   ===================================================================== */
+function nomeAdmin(){ return nomeAtual() || adminUser?.displayName || adminUser?.email || "Admin"; }
+function renderHistorico(){
+  const fs = $("filtroStatusHist").value, fc = $("filtroCatHist").value;
+  const busca = $("buscaHist").value.trim().toLowerCase();
+  const lista = alteracoes
+    .filter(a => a.status!=="pendente" && (fs==="todas" || a.status===fs) && (!fc || a.categoria===fc))
+    .filter(a => !busca || [a.salaNome,a.movelNome,a.autor,a.decididoPorNome,a.decididoPor].join(" ").toLowerCase().includes(busca))
+    .sort((x,y) => (y.decididoEm?.seconds ?? 9e12) - (x.decididoEm?.seconds ?? 9e12));
+  if(!lista.length){
+    $("tbodyHist").innerHTML = `<tr><td colspan="9" class="empty">Nada no histórico ainda.</td></tr>`;
+    return;
+  }
+  $("tbodyHist").innerHTML = lista.map(a=>`
+    <tr>
+      <td>${fmtData(a.criadoEm)}</td>
+      <td>${esc(a.categoria)}</td>
+      <td>${esc(a.salaNome)}</td>
+      <td>${esc(a.movelNome)}</td>
+      <td class="arrow"><span class="de">${a.de}</span> → <span class="para">${a.para}</span></td>
+      <td>${esc(a.autor)}</td>
+      <td>${esc(a.decididoPorNome || a.decididoPor || "-")}</td>
+      <td>${fmtData(a.decididoEm)}</td>
+      <td><span class="st ${a.status}">${a.status==="aprovada"?"Aprovada":"Recusada"}</span></td>
+    </tr>`).join("");
+}
+$("filtroStatusHist").onchange = renderHistorico;
+$("filtroCatHist").onchange = renderHistorico;
+$("buscaHist").oninput = renderHistorico;
 
 async function decidir(id, aprovar){
   const a = alteracoes.find(x=>x.id===id);
   try {
     if(!aprovar){
-      await updateDoc(doc(db,"alteracoes",id), {status:"recusada", decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+      await updateDoc(doc(db,"alteracoes",id), {status:"recusada", decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
       return toast("Alteração recusada.");
     }
     const salaLocal = salas.find(s=>s.id===a.salaId);
@@ -715,7 +765,7 @@ async function decidir(id, aprovar){
       const salaSnap = await tx.get(salaRef);
       if(!salaSnap.exists()) throw new Error("Essa sala não existe mais.");
       tx.update(salaRef, { [`itens.${a.movelId}`]: a.para>0 ? a.para : deleteField() });
-      tx.update(doc(db,"alteracoes",id), {status:"aprovada", decididoPor: adminUser.email, decididoEm: serverTimestamp()});
+      tx.update(doc(db,"alteracoes",id), {status:"aprovada", decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
     });
     toast("Alteração aceita e aplicada!");
   } catch(e){ if(e.message!=="cancelado") toast("Erro: " + e.message); }
