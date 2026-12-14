@@ -204,6 +204,7 @@
   </div>
   <span id="adminTag" class="admin-tag hidden">ADMIN</span>
   <button id="btnLogin" class="btn btn-ghost btn-sm">Entrar como admin</button>
+  <button id="btnAdmins" class="btn btn-ghost btn-sm hidden">Administradores</button>
   <button id="btnLogout" class="btn btn-ghost btn-sm hidden">Sair</button>
 </header>
 
@@ -304,6 +305,21 @@
   </div>
 </div>
 
+<!-- MODAL ADMINISTRADORES -->
+<div class="modal-bg" id="modalAdmins">
+  <div class="modal">
+    <h3>Administradores</h3>
+    <p class="hint">Admins podem aprovar pedidos e editar tudo direto. Eles entram pelo botão "Entrar como admin" com a conta Google do e-mail cadastrado aqui. Só você (dono) adiciona ou remove admins.</p>
+    <div id="listaAdmins" style="margin:12px 0"></div>
+    <div class="field"><label>Nome</label><input id="inpAdminNome" maxlength="60" placeholder="Ex.: Rodrigo"></div>
+    <div class="field"><label>E-mail Google</label><input id="inpAdminEmail" type="email" autocapitalize="off" placeholder="nome@gmail.com"></div>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Fechar</button>
+      <button class="btn btn-ruby" id="btnAddAdmin">Adicionar admin</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL NOVO NOME -->
 <div class="modal-bg" id="modalNome">
   <div class="modal">
@@ -388,8 +404,9 @@ const firebaseConfig = {
   appId: "1:689870437662:web:484d92cb2ae40568101d0f"
 };
 
-// 2) E-mail(s) Google de quem é admin (pode aprovar/recusar e editar direto)
+// 2) Dono do site: é admin sempre e é o único que adiciona/remove outros admins.
 //    Precisa ser o MESMO e-mail colocado nas regras do Firestore.
+//    Os outros admins ficam salvos no banco (coleção "admins") e são geridos pelo próprio site.
 const ADMIN_EMAILS = ["riandesousamelo@gmail.com"];
 
 // Prédios e seus andares/categorias (página Salas)
@@ -411,7 +428,7 @@ import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver,
   GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
-  serverTimestamp, runTransaction, writeBatch, query, orderBy, deleteField }
+  serverTimestamp, runTransaction, writeBatch, query, orderBy, deleteField, getDoc, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
@@ -420,6 +437,7 @@ const auth = initializeAuth(app, { persistence: browserLocalPersistence });
 const db = getFirestore(app);
 
 let isAdmin = false;
+let isDono = false;
 let adminUser = null;
 let moveis = [];      // aprovados
 let moveisPend = [];  // sugeridos, esperando aprovação      // {id, nome, foto}
@@ -471,10 +489,16 @@ $("btnLogin").onclick = async () => {
   catch(e){ toast("Não foi possível entrar: " + e.message); }
 };
 $("btnLogout").onclick = () => signOut(auth);
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   adminUser = user;
-  isAdmin = !!user && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes((user.email||"").toLowerCase());
-  if(user && !isAdmin){ toast("Esse e-mail não é admin."); signOut(auth); return; }
+  const email = (user?.email || "").toLowerCase();
+  isDono = !!user && ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(email);
+  isAdmin = isDono;
+  if(user && !isDono){
+    try { isAdmin = (await getDoc(doc(db,"admins",email))).exists(); } catch(e){ isAdmin = false; }
+  }
+  if(user && !isAdmin){ toast(`${user.email} não é admin. Peça para o responsável te adicionar.`); signOut(auth); return; }
+  $("btnAdmins").classList.toggle("hidden", !isDono);
   $("btnLogin").classList.toggle("hidden", !!user);
   $("btnLogout").classList.toggle("hidden", !user);
   $("adminTag").classList.toggle("hidden", !isAdmin);
@@ -1082,6 +1106,38 @@ $("filtroCatAlt").onchange = renderAlteracoes;
 /* =====================================================================
    PÁGINA 4 — HISTÓRICO
    ===================================================================== */
+/* ---------- gestão de administradores (só o dono) ---------- */
+async function carregarAdmins(){
+  $("listaAdmins").innerHTML = `<div class="hint">Carregando...</div>`;
+  try {
+    const snap = await getDocs(collection(db,"admins"));
+    const outros = snap.docs.map(d=>({email:d.id, ...d.data()})).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+    $("listaAdmins").innerHTML =
+      ADMIN_EMAILS.map(e=>`<div class="hcard"><div class="linha1"><b>${esc(e)}</b><span class="st aprovada">Dono</span></div></div>`).join("") +
+      (outros.length ? outros.map(a=>`
+        <div class="hcard"><div class="linha1"><b>${esc(a.nome||"")}</b><span class="meta">${esc(a.email)}</span>
+          <span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-rem-admin="${esc(a.email)}">Remover</button></div></div>`).join("")
+        : `<div class="hint">Nenhum outro admin ainda.</div>`);
+    document.querySelectorAll("[data-rem-admin]").forEach(b=>b.onclick=async()=>{
+      if(!confirm(`Tirar o acesso de admin de ${b.dataset.remAdmin}?`)) return;
+      try { await deleteDoc(doc(db,"admins",b.dataset.remAdmin)); toast("Admin removido."); carregarAdmins(); }
+      catch(e){ toast("Erro: " + e.message); }
+    });
+  } catch(e){ $("listaAdmins").innerHTML = `<div class="hint">Erro ao carregar: ${esc(e.message)}</div>`; }
+}
+$("btnAdmins").onclick = () => { $("inpAdminNome").value=""; $("inpAdminEmail").value=""; openModal("modalAdmins"); carregarAdmins(); };
+$("btnAddAdmin").onclick = async () => {
+  const nome = $("inpAdminNome").value.trim();
+  const email = $("inpAdminEmail").value.trim().toLowerCase();
+  if(!nome) return toast("Coloque o nome.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("E-mail inválido.");
+  if(ADMIN_EMAILS.includes(email)) return toast("Esse já é o dono.");
+  try {
+    await setDoc(doc(db,"admins",email), {nome, adicionadoPor: adminUser.email, criadoEm: serverTimestamp()});
+    toast(`${nome} agora é admin.`); $("inpAdminNome").value=""; $("inpAdminEmail").value=""; carregarAdmins();
+  } catch(e){ toast("Erro: " + e.message); }
+};
+
 function nomeAdmin(){ return nomeAtual() || adminUser?.displayName || adminUser?.email || "Admin"; }
 const GRUPOS_HIST = [
   { id: "novo",  titulo: "Móveis novos",            filtro: a => a.tipo === "novo_movel" },

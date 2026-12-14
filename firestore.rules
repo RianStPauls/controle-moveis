@@ -3,9 +3,20 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Troque pelo(s) mesmo(s) e-mail(s) de admin colocados no index.html
-    function isAdmin() {
+    // Dono: sempre admin e o único que gerencia outros admins
+    function isDono() {
       return request.auth != null
-        && request.auth.token.email in ['riandesousamelo@gmail.com'];
+        && request.auth.token.email.lower() in ['riandesousamelo@gmail.com'];
+    }
+    // Admin: dono ou alguém cadastrado na coleção "admins" (id = e-mail em minúsculas)
+    function isAdmin() {
+      return isDono() || (request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())));
+    }
+
+    match /admins/{email} {
+      allow read: if isDono() || (request.auth != null && request.auth.token.email.lower() == email);
+      allow write: if isDono();
     }
 
     // Catálogo de móveis: todo mundo vê, só admin mexe
