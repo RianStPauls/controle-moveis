@@ -218,6 +218,20 @@
     .mcard .ac{flex-direction:column}
     .mcard .ac .btn{width:100%}
   }
+  /* ---- filtro com foto / foto pendente ---- */
+  .filtrofoto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .filtrofoto button{border:1px solid var(--blue3);background:#fff;color:var(--indigo);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700}
+  .filtrofoto button span{font-weight:400;color:var(--blue2);margin-left:2px}
+  .filtrofoto button.on{background:var(--ruby);border-color:var(--ruby);color:#fff}
+  .filtrofoto button.on span{color:#fff;opacity:.85}
+  .filtrofoto .barra{width:140px;height:8px;border-radius:8px;background:var(--blue4);overflow:hidden;margin-left:8px}
+  .filtrofoto .barra i{display:block;height:100%;background:var(--green1)}
+  .filtrofoto .pct{font-size:12px;color:var(--blue2)}
+  @media (max-width:600px){
+    .filtrofoto button{flex:1;white-space:nowrap;padding:8px 6px;font-size:12px}
+    .filtrofoto .barra{flex:1 1 60%;margin:4px 0 0}
+    .filtrofoto .pct{margin-top:4px;white-space:nowrap}
+  }
   /* ---- catálogo em categorias ---- */
   .grupo-tit{margin:22px 0 10px;display:flex;align-items:center;gap:8px}
   .grupo-tit span{font-size:12px;font-weight:700;color:var(--blue2);background:var(--blue4);border-radius:20px;padding:1px 8px}
@@ -304,6 +318,7 @@
       <button class="btn btn-ghost admin-only hidden" id="btnArrumarFotos" title="Tira bordas brancas e deixa todas as fotos no mesmo formato">Arrumar fotos</button>
       <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
+    <div class="filtrofoto" id="filtroFoto"></div>
     <div id="chipsGrupo" class="chips"></div>
     <div id="gridMoveis"><div class="loading">Carregando...</div></div>
   </section>
@@ -784,6 +799,7 @@ function grupoAuto(nome){
 }
 const grupoDe = m => (m.grupo && GRUPOS_MOVEL.some(g=>g.id===m.grupo)) ? m.grupo : grupoAuto(m.nome);
 let grupoAtual = "todos";
+let fotoFiltro = "todos";   // todos | com | sem
 function opcoesGrupo(sel){
   return GRUPOS_MOVEL.map(g=>`<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.nome)}</option>`).join("");
 }
@@ -805,7 +821,14 @@ function cardMovel(m){
 }
 function renderMoveis(){
   const busca = semAcentoCedo($("buscaMovel").value.trim());
-  const porBusca = moveis.filter(m=>semAcentoCedo(m.nome).includes(busca));
+  const soBusca = moveis.filter(m=>semAcentoCedo(m.nome).includes(busca));
+  const nCom = soBusca.filter(m=>m.foto).length, nSem = soBusca.length - nCom;
+  $("filtroFoto").innerHTML = [["todos","Todos",soBusca.length],["com","Com foto",nCom],["sem","Foto pendente",nSem]]
+    .map(([v,t,n])=>`<button type="button" class="${fotoFiltro===v?"on":""}" data-ffoto="${v}">${t} <span>${n}</span></button>`).join("") +
+    `<div class="barra" title="${nCom} de ${soBusca.length} com foto"><i style="width:${soBusca.length ? Math.round(nCom*100/soBusca.length) : 0}%"></i></div>
+     <span class="pct">${soBusca.length ? Math.round(nCom*100/soBusca.length) : 0}% com foto</span>`;
+  document.querySelectorAll("[data-ffoto]").forEach(b=>b.onclick=()=>{ fotoFiltro=b.dataset.ffoto; renderMoveis(); });
+  const porBusca = soBusca.filter(m => fotoFiltro==="todos" || (fotoFiltro==="com" ? !!m.foto : !m.foto));
   // chips de categoria
   const conta = id => porBusca.filter(m=>grupoDe(m)===id).length;
   $("chipsGrupo").innerHTML = `<button class="chip ${grupoAtual==="todos"?"active":""}" data-grupo="todos">Todos (${porBusca.length})</button>` +
@@ -813,7 +836,8 @@ function renderMoveis(){
   document.querySelectorAll("[data-grupo]").forEach(b=>b.onclick=()=>{ grupoAtual=b.dataset.grupo; renderMoveis(); });
   const lista = grupoAtual==="todos" ? porBusca : porBusca.filter(m=>grupoDe(m)===grupoAtual);
   if(!lista.length){
-    $("gridMoveis").innerHTML = `<div class="empty">${moveis.length ? "Nenhum móvel encontrado." : "Nenhum móvel cadastrado ainda."}</div>`;
+    $("gridMoveis").innerHTML = `<div class="empty">${!moveis.length ? "Nenhum móvel cadastrado ainda."
+      : fotoFiltro==="sem" ? "Todos os móveis daqui já têm foto." : fotoFiltro==="com" ? "Nenhum móvel com foto aqui ainda." : "Nenhum móvel encontrado."}</div>`;
     return;
   }
   const grupos = grupoAtual==="todos" ? GRUPOS_MOVEL : GRUPOS_MOVEL.filter(g=>g.id===grupoAtual);
