@@ -626,12 +626,13 @@ const ADMIN_EMAILS = ["riandesousamelo@gmail.com"];
 
 // Prédios e seus andares/categorias (página Salas)
 const PREDIOS = [
-  { nome: "Prédio principal", cats: ["Pre-Prep / Reception, Nursery e J1", "Prep / J1 - J2", "Senior", "Sixth Form"] },
-  { nome: "Acadêmico",        cats: ["Biblioteca", "Music / Arts", "Science Department", "Operações"] },
-  { nome: "Sport Center",     cats: ["Sport", "Multiuso", "Quadras subsolo"] },
-  { nome: "Garagem",          cats: ["Garagem"] },
-  { nome: "Áreas livres",     cats: ["Áreas livres"] },
-  { nome: "Outros",           cats: ["Área Administrativa", "Refeitório"] }
+  { nome: "Prédio principal",      cats: ["Pre-Prep / Reception, Nursery e J1", "Prep / J1 - J2", "Senior", "Sixth Form"] },
+  { nome: "Centro Acadêmico",      cats: ["Biblioteca", "Music / Arts", "Science Department", "Operações"] },
+  { nome: "Sport Center",          cats: ["Sport", "Multiuso", "Quadras subsolo"] },
+  { nome: "Prédio administrativo", cats: ["Área Administrativa"] },
+  { nome: "Refeitório",            cats: ["Refeitório"] },
+  { nome: "Garagem",               cats: ["Garagem"] },
+  { nome: "Áreas livres",          cats: ["Áreas livres"] }
 ];
 const CATEGORIAS = PREDIOS.flatMap(p => p.cats);
 const predioDe = c => PREDIOS.find(p => p.cats.includes(c))?.nome || "";
