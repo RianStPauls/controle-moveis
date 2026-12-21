@@ -51,6 +51,12 @@ service cloud.firestore {
     }
 
     // Salas e quantidades: todo mundo vê, só admin mexe
+    // Estoque: todo mundo vê, só admin muda
+    match /estoque/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /salas/{id} {
       allow read: if true;
       allow write: if isAdmin();

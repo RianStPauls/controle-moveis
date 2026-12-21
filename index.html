@@ -232,6 +232,22 @@
     .filtrofoto .barra{flex:1 1 60%;margin:4px 0 0}
     .filtrofoto .pct{margin-top:4px;white-space:nowrap}
   }
+  /* ---- estoque ---- */
+  .mcard.est.zerado .ph img{filter:grayscale(1) brightness(1.05) contrast(.85);opacity:.7}
+  .mcard.est.zerado .nm{color:var(--blue2)}
+  .selo-sem{position:absolute;left:10px;top:10px;z-index:2;background:var(--indigo);color:#fff;font-size:12px;font-weight:700;
+     padding:4px 10px;border-radius:20px;letter-spacing:.2px}
+  .est-qtd{font-size:14px;color:var(--blue1);margin-top:auto;padding-top:6px}
+  .est-qtd b{font-size:22px;color:var(--ruby)}
+  .mcard.est.zerado .est-qtd{color:var(--blue2);font-weight:700}
+  .est-step{margin-top:auto;padding-top:8px}
+  .est-step input{font-size:18px;padding:6px;border:1px solid var(--blue3);border-radius:6px;min-width:0;width:100%}
+  .est-step .btn{width:44px;min-height:40px}
+  .lnk-rem{background:none;border:none;color:var(--blue2);font-size:12px;text-decoration:underline;padding:6px 0 0;align-self:flex-start;cursor:pointer}
+  .add-foto-grande{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+     color:var(--blue2);cursor:pointer;border:2px dashed var(--blue3);margin:8px;border-radius:8px;background:#fff;font-size:12px;font-weight:700}
+  .add-foto-grande svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6}
+  .add-foto-grande:hover{color:var(--ruby);border-color:var(--ruby);background:var(--red4)}
   /* ---- catálogo em categorias ---- */
   .grupo-tit{margin:22px 0 10px;display:flex;align-items:center;gap:8px}
   .grupo-tit span{font-size:12px;font-weight:700;color:var(--blue2);background:var(--blue4);border-radius:20px;padding:1px 8px}
@@ -305,6 +321,7 @@
 <nav>
   <button data-page="moveis" class="active"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg></span><span class="lbl">Móveis</span></button>
   <button data-page="salas"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg></span><span class="lbl">Salas</span></button>
+  <button data-page="estoque"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span><span class="lbl">Estoque</span></button>
   <button data-page="alteracoes"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span class="lbl">Alterações</span> <span id="badgePend" class="badge hidden">0</span></button>
   <button data-page="historico"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="lbl">Histórico</span></button>
 </nav>
@@ -338,6 +355,18 @@
     <div class="abrefecha"><button type="button" class="btn btn-ghost btn-sm" id="btnAbrirTodas">Abrir todas</button>
       <button type="button" class="btn btn-ghost btn-sm" id="btnFecharTodas">Fechar todas</button></div>
     <div id="listaSalas" class="rooms"></div>
+  </section>
+
+  <!-- PÁGINA ESTOQUE -->
+  <section id="page-estoque" class="hidden">
+    <div class="toolbar">
+      <h2>Estoque de móveis</h2>
+      <input class="search" id="buscaEst" placeholder="Buscar no estoque...">
+      <button class="btn btn-ruby admin-only hidden" id="btnAddEst">+ Adicionar ao estoque</button>
+    </div>
+    <p class="hint" style="margin:-8px 0 12px">Móveis guardados que não estão em nenhuma sala. Só os admins mudam as quantidades.</p>
+    <div class="filtrofoto" id="filtroEst"></div>
+    <div id="gridEst"><div class="loading">Carregando...</div></div>
   </section>
 
   <!-- PÁGINA 3 -->
@@ -443,6 +472,29 @@
     <div class="act">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarFicha">Salvar ficha</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADICIONAR AO ESTOQUE -->
+<div class="modal-bg" id="modalEst">
+  <div class="modal">
+    <h3>Adicionar ao estoque</h3>
+    <div class="field ac-wrap"><label>Móvel</label>
+      <input id="inpEstBusca" autocomplete="off" placeholder="Escreva o nome do móvel...">
+      <div id="sugEst" class="sug hidden"></div>
+    </div>
+    <div class="field"><label>Quantidade no estoque</label>
+      <div class="stepper">
+        <button type="button" class="btn btn-ghost" id="estMenos">−</button>
+        <input type="number" id="inpEstQtd" min="0" step="1" inputmode="numeric" value="1">
+        <button type="button" class="btn btn-ghost" id="estMais">+</button>
+      </div>
+    </div>
+    <p class="hint">Não achou o móvel? <a href="#" id="lnkNovoMovelEst">Cadastre ele no catálogo</a> (com foto) e depois adicione aqui.</p>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnSalvarEst">Adicionar</button>
     </div>
   </div>
 </div>
@@ -649,7 +701,7 @@ function nomeAtual(){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
   b.classList.add("active");
-  ["moveis","salas","alteracoes","historico"].forEach(p=>$("page-"+p).classList.toggle("hidden", p!==b.dataset.page));
+  ["moveis","salas","estoque","alteracoes","historico"].forEach(p=>$("page-"+p).classList.toggle("hidden", p!==b.dataset.page));
 });
 
 /* ---------- login admin ---------- */
@@ -750,12 +802,17 @@ onSnapshot(collection(db,"salas"), snap => {
   renderTudo();
 });
 
+onSnapshot(collection(db,"estoque"), snap => {
+  estoque = {}; snap.docs.forEach(d => estoque[d.id] = d.data());
+  renderTudo();
+}, () => {});
+
 onSnapshot(query(collection(db,"alteracoes"), orderBy("criadoEm","desc")), snap => {
   alteracoes = snap.docs.map(d=>({id:d.id, ...d.data()}));
   renderTudo();
 });
 
-function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderAlteracoes(); renderHistorico();
+function renderTudo(){ renderMoveis(); renderChips(); renderSalas(); renderEstoque(); renderAlteracoes(); renderHistorico();
   $("btnCarregarInv").classList.toggle("hidden", !isAdmin || salas.length >= 100); }
 renderChips();
 
@@ -800,6 +857,8 @@ function grupoAuto(nome){
 const grupoDe = m => (m.grupo && GRUPOS_MOVEL.some(g=>g.id===m.grupo)) ? m.grupo : grupoAuto(m.nome);
 let grupoAtual = "todos";
 let fotoFiltro = "todos";   // todos | com | sem
+let estoque = {};            // movelId -> {qtd, ...}
+let estFiltro = "todos";     // todos | com | sem
 function opcoesGrupo(sel){
   return GRUPOS_MOVEL.map(g=>`<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.nome)}</option>`).join("");
 }
@@ -809,7 +868,7 @@ function cardMovel(m){
       <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}" data-zoom data-cap="${esc(m.nome)}">` : "Sem foto"}</div>
       <div class="bd">
         <div class="nm">${esc(m.nome)}</div>
-        <div class="tt">Total na escola: <b>${totalNaEscola(m.id)}</b></div>
+        <div class="tt">Total na escola: <b>${totalNaEscola(m.id)}</b>${estoque[m.id] ? ` · Estoque: <b>${Number(estoque[m.id].qtd)||0}</b>` : ""}</div>
         ${isAdmin ? `<div class="ac">
           <button class="btn btn-ghost btn-sm" data-edit-movel="${m.id}">Editar</button>
           <button class="btn btn-ghost btn-sm" data-del-movel="${m.id}">Excluir</button>
@@ -1243,6 +1302,130 @@ $("btnEnviarNome").onclick = async () => {
     await addDoc(collection(db,"alteracoes"), {tipo:"nome", movelId: m.id, movelNome: m.nome, nomeNovo: novo,
       autor: nomeAtual(), status: "pendente", criadoEm: serverTimestamp()});
     closeModals(); toast("Enviado! Aguardando aprovação do admin.");
+  } catch(e){ toast("Erro: " + e.message); }
+};
+
+/* =====================================================================
+   ESTOQUE
+   ===================================================================== */
+const estTimers = {}, estAntes = {};
+function cardEst(m){
+  const q = Number(estoque[m.id]?.qtd) || 0;
+  const zero = q === 0;
+  const foto = m.foto
+    ? `<img src="${m.foto}" alt="${esc(m.nome)}" data-zoom data-cap="${esc(m.nome)}">`
+    : (isAdmin ? `<div class="add-foto-grande" data-foto-movel="${m.id}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Adicionar foto</span></div>` : "Sem foto");
+  return `
+    <div class="mcard est ${zero ? "zerado" : ""}">
+      <div class="ph">${foto}${zero ? `<span class="selo-sem">Sem estoque</span>` : ""}</div>
+      <div class="bd">
+        <div class="nm">${esc(m.nome)}</div>
+        ${isAdmin ? `
+          <div class="stepper est-step">
+            <button type="button" class="btn btn-ghost" data-est-menos="${m.id}" aria-label="Diminuir">−</button>
+            <input type="number" min="0" step="1" inputmode="numeric" value="${q}" data-est-qtd="${m.id}" aria-label="Quantidade">
+            <button type="button" class="btn btn-ghost" data-est-mais="${m.id}" aria-label="Aumentar">+</button>
+          </div>
+          <button type="button" class="lnk-rem" data-est-rem="${m.id}">Tirar da lista do estoque</button>`
+        : `<div class="est-qtd">${zero ? "Sem estoque" : `<b>${q}</b> em estoque`}</div>`}
+      </div>
+    </div>`;
+}
+function renderEstoque(){
+  const busca = semAcentoCedo($("buscaEst").value.trim());
+  const todos = moveis.filter(m => estoque[m.id] && semAcentoCedo(m.nome).includes(busca));
+  const comQtd = todos.filter(m => (Number(estoque[m.id].qtd)||0) > 0);
+  const totalPecas = comQtd.reduce((t,m) => t + (Number(estoque[m.id].qtd)||0), 0);
+  $("filtroEst").innerHTML = [["todos","Todos",todos.length],["com","Em estoque",comQtd.length],["sem","Sem estoque",todos.length-comQtd.length]]
+    .map(([v,t,n])=>`<button type="button" class="${estFiltro===v?"on":""}" data-fest="${v}">${t} <span>${n}</span></button>`).join("") +
+    `<span class="pct" style="margin-left:8px"><b>${totalPecas}</b> peça${totalPecas===1?"":"s"} guardada${totalPecas===1?"":"s"}</span>`;
+  document.querySelectorAll("[data-fest]").forEach(b=>b.onclick=()=>{ estFiltro=b.dataset.fest; renderEstoque(); });
+  const lista = todos.filter(m => estFiltro==="todos" || (estFiltro==="com" ? (Number(estoque[m.id].qtd)||0) > 0 : !(Number(estoque[m.id].qtd)||0)));
+  if(!lista.length){
+    $("gridEst").innerHTML = `<div class="empty">${!Object.keys(estoque).length
+      ? (isAdmin ? "O estoque está vazio. Clique em \"+ Adicionar ao estoque\" para começar." : "O estoque ainda não foi cadastrado.")
+      : "Nenhum móvel aqui."}</div>`;
+    return;
+  }
+  $("gridEst").innerHTML = GRUPOS_MOVEL.map(g => {
+    const doGrupo = lista.filter(m => grupoDe(m) === g.id);
+    if(!doGrupo.length) return "";
+    return `<h3 class="sec grupo-tit">${esc(g.nome)} <span>${doGrupo.length}</span></h3><div class="grid">${doGrupo.map(cardEst).join("")}</div>`;
+  }).join("");
+  const mudar = (id, v) => {
+    v = Math.max(0, Math.min(99999, parseInt(v,10) || 0));
+    const inp = document.querySelector(`[data-est-qtd="${id}"]`); if(inp) inp.value = v;
+    if(!(id in estAntes)) estAntes[id] = Number(estoque[id]?.qtd) || 0;
+    clearTimeout(estTimers[id]);
+    estTimers[id] = setTimeout(() => salvarQtdEst(id, v), 900);   // espera parar de clicar para salvar uma vez só
+  };
+  document.querySelectorAll("[data-est-menos]").forEach(b => b.onclick = () => { const id=b.dataset.estMenos; mudar(id, (parseInt(document.querySelector(`[data-est-qtd="${id}"]`).value,10)||0) - 1); });
+  document.querySelectorAll("[data-est-mais]").forEach(b => b.onclick = () => { const id=b.dataset.estMais; mudar(id, (parseInt(document.querySelector(`[data-est-qtd="${id}"]`).value,10)||0) + 1); });
+  document.querySelectorAll("[data-est-qtd]").forEach(i => { i.onchange = () => mudar(i.dataset.estQtd, i.value); i.onkeydown = e => { if(e.key==="Enter") i.blur(); }; });
+  document.querySelectorAll("[data-est-rem]").forEach(b => b.onclick = () => removerDoEstoque(b.dataset.estRem));
+}
+async function salvarQtdEst(id, v){
+  const de = estAntes[id]; delete estAntes[id];
+  if(de === v) return;
+  const m = movelPorId(id);
+  try {
+    const b = writeBatch(db);
+    b.set(doc(db,"estoque",id), {qtd: v, atualizadoEm: serverTimestamp(), atualizadoPor: nomeAdmin()}, {merge: true});
+    logAdmin(b, {tipo:"estoque", movelNome: m?.nome || "", de, para: v});
+    await b.commit();
+    toast(v === 0 ? `${m?.nome}: sem estoque` : `${m?.nome}: ${v} em estoque`);
+  } catch(e){ toast("Erro ao salvar: " + e.message); }
+}
+async function removerDoEstoque(id){
+  const m = movelPorId(id);
+  if(!confirm(`Tirar "${m?.nome}" da lista do estoque?\n(O móvel continua no catálogo; só sai desta aba.)`)) return;
+  try {
+    const b = writeBatch(db);
+    b.delete(doc(db,"estoque",id));
+    logAdmin(b, {tipo:"estoque_rem", movelNome: m?.nome || "", de: Number(estoque[id]?.qtd)||0});
+    await b.commit(); toast("Tirado do estoque.");
+  } catch(e){ toast("Erro: " + e.message); }
+}
+$("buscaEst").oninput = renderEstoque;
+
+/* adicionar ao estoque */
+let estSel = null, estSug = [];
+$("btnAddEst").onclick = () => {
+  estSel = null; $("inpEstBusca").value = ""; $("inpEstQtd").value = 1; $("sugEst").classList.add("hidden");
+  openModal("modalEst"); setTimeout(()=>$("inpEstBusca").focus(), 50);
+};
+function sugerirEst(){
+  const termos = semAcentoCedo($("inpEstBusca").value.trim()).split(/\s+/).filter(Boolean);
+  estSug = moveis.filter(m => termos.every(t => semAcentoCedo(m.nome).includes(t)))
+    .sort((a,b) => (!!estoque[a.id]) - (!!estoque[b.id]) || a.nome.localeCompare(b.nome,"pt-BR")).slice(0, 12);
+  $("sugEst").innerHTML = estSug.length ? estSug.map((m,i) => `
+    <button type="button" data-sest="${i}">
+      <span class="th">${m.foto ? `<img src="${m.foto}">` : ""}</span><span>${esc(m.nome)}</span>
+      ${estoque[m.id] ? `<span class="qt">já no estoque (${Number(estoque[m.id].qtd)||0})</span>` : ""}
+    </button>`).join("") : `<div class="vazio">Nenhum móvel com esse nome no catálogo.</div>`;
+  $("sugEst").classList.remove("hidden");
+  $("sugEst").querySelectorAll("[data-sest]").forEach(b => {
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { const m = estSug[+b.dataset.sest]; estSel = m.id; $("inpEstBusca").value = m.nome; $("sugEst").classList.add("hidden");
+      if(estoque[m.id]) $("inpEstQtd").value = Number(estoque[m.id].qtd)||0; };
+  });
+}
+$("inpEstBusca").oninput = () => { estSel = null; sugerirEst(); };
+$("inpEstBusca").onfocus = sugerirEst;
+$("inpEstBusca").onblur = () => setTimeout(()=>$("sugEst").classList.add("hidden"), 150);
+$("estMenos").onclick = () => { $("inpEstQtd").value = Math.max(0, (parseInt($("inpEstQtd").value,10)||0) - 1); };
+$("estMais").onclick  = () => { $("inpEstQtd").value = (parseInt($("inpEstQtd").value,10)||0) + 1; };
+$("lnkNovoMovelEst").onclick = e => { e.preventDefault(); closeModals(); abrirMovel(null); };
+$("btnSalvarEst").onclick = async () => {
+  if(!estSel) return toast("Escolha o móvel na lista.");
+  const q = Math.max(0, parseInt($("inpEstQtd").value,10) || 0);
+  const m = movelPorId(estSel), de = estoque[estSel] ? (Number(estoque[estSel].qtd)||0) : null;
+  try {
+    const b = writeBatch(db);
+    b.set(doc(db,"estoque",estSel), {qtd: q, atualizadoEm: serverTimestamp(), atualizadoPor: nomeAdmin()}, {merge: true});
+    logAdmin(b, de === null ? {tipo:"estoque_add", movelNome: m.nome, para: q} : {tipo:"estoque", movelNome: m.nome, de, para: q});
+    await b.commit();
+    closeModals(); toast(`${m.nome} no estoque: ${q}`);
   } catch(e){ toast("Erro: " + e.message); }
 };
 
@@ -1800,6 +1983,9 @@ function textoLog(a){
     case "excluir_movel": return `Excluiu ${B(a.movelNome)} do catálogo` + (a.para ? ` (tinha ${a.para} nas salas)` : "");
     case "sala":          return `${esc(a.acao)} a sala ${B(a.salaNome)}` + (a.categoria ? ` · ${esc(a.categoria)}` : "");
     case "ficha":         return `Ficha técnica de ${B(a.salaNome)}: ${esc(a.campos || "")}`;
+    case "estoque":       return `Estoque de ${B(a.movelNome)}: ${de(a.de, a.para)}`;
+    case "estoque_add":   return `Colocou ${B(a.movelNome)} no estoque (${esc(a.para)})`;
+    case "estoque_rem":   return `Tirou ${B(a.movelNome)} da lista do estoque` + (a.de ? ` (tinha ${esc(a.de)})` : "");
     default:              return esc(a.tipo || "");
   }
 }
