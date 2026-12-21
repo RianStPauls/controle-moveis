@@ -184,6 +184,80 @@
     td::before{min-width:95px}
   }
 
+  /* ---- menu com ícones ---- */
+  nav button{display:inline-flex;align-items:center;gap:8px}
+  nav .ico{display:inline-flex;width:20px;height:20px}
+  nav .ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  @media (min-width: 1100px){
+    header{position:sticky;top:0;z-index:20}
+    nav{position:fixed;left:0;top:var(--hdr,72px);bottom:0;width:210px;flex-direction:column;padding:16px 10px;gap:4px;
+        border-bottom:none;border-right:1px solid var(--blue4);overflow-y:auto}
+    nav button{border-bottom:none;border-left:3px solid transparent;border-radius:8px;padding:12px 14px;width:100%;text-align:left}
+    nav button:hover{background:var(--bg)}
+    nav button.active{background:var(--red4);border-left-color:var(--ruby)}
+    nav .badge{margin-left:auto}
+    main{margin-left:210px;max-width:none;padding:28px 36px}
+  }
+  @media (max-width: 600px){
+    nav button{flex-direction:column;gap:2px;padding:10px 12px;font-size:12px;flex:1}
+    nav{padding:0 4px}
+    nav .badge{position:absolute;margin:0 0 0 28px}
+  }
+
+  /* ---- fileira de categorias que desliza no celular/tablet ---- */
+  @media (max-width: 900px){
+    #chipsGrupo, #chipsCat, #chipsPredio{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+      margin-left:-16px;margin-right:-16px;padding:0 16px 4px;-webkit-overflow-scrolling:touch}
+    #chipsGrupo::-webkit-scrollbar, #chipsCat::-webkit-scrollbar, #chipsPredio::-webkit-scrollbar{display:none}
+    #chipsGrupo .chip, #chipsCat .chip, #chipsPredio .chip{white-space:nowrap;flex-shrink:0}
+  }
+  @media (max-width: 600px){
+    .grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+    .mcard .bd{padding:10px}
+    .mcard .nm{font-size:13px}
+    .mcard .ac{flex-direction:column}
+    .mcard .ac .btn{width:100%}
+  }
+  /* ---- catálogo em categorias ---- */
+  .grupo-tit{margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+  .grupo-tit span{font-size:12px;font-weight:700;color:var(--blue2);background:var(--blue4);border-radius:20px;padding:1px 8px}
+  #gridMoveis > .grupo-tit:first-child{margin-top:4px}
+  .mcard .ph img{cursor:zoom-in}
+  .items .th img{cursor:zoom-in}
+
+  /* ---- foto: soltar/colar ---- */
+  .preview.drop{border:2px dashed var(--blue3);cursor:pointer;background:#fafbfc;text-align:center}
+  .preview.drop.sobre{border-color:var(--ruby);background:var(--red4)}
+  .preview .drop-txt{font-size:13px;color:var(--blue2);line-height:1.6;padding:10px}
+  .fotobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  @media (pointer:coarse){ .so-pc{display:none} }
+
+  /* ---- recorte ---- */
+  .crop-area{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#fff;border-radius:8px;
+     touch-action:none;cursor:grab;outline:2px solid var(--indigo);user-select:none;-webkit-user-select:none}
+  .crop-area:active{cursor:grabbing}
+  .crop-area img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+  .crop-zoom{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-weight:700;color:var(--blue1)}
+  .crop-zoom input{flex:1;accent-color:var(--ruby)}
+
+  /* ---- zoom da foto ---- */
+  .lb{position:fixed;inset:0;background:rgba(0,10,20,.92);z-index:90;display:flex;flex-direction:column}
+  .lb-scroll{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+  .lb-scroll img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;border-radius:6px}
+  .lb-scroll img.grande{max-width:none;max-height:none;width:200%;cursor:zoom-out}
+  @media (min-width:900px){ .lb-scroll img.grande{width:auto;height:180vh} }
+  .lb-x{position:absolute;top:12px;right:12px;z-index:2;width:46px;height:46px;border-radius:50%;border:none;
+        background:rgba(255,255,255,.15);color:#fff;font-size:20px}
+  .lb-cap{color:#fff;text-align:center;padding:10px 16px 18px;font-weight:700}
+
+  /* ---- ficha técnica ---- */
+  .ficha{margin:4px 14px 8px;border:1px solid var(--blue4);border-radius:8px;background:#fafbfc;padding:10px 12px}
+  .ficha-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .ficha dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 20px}
+  .ficha dt{font-size:11px;font-weight:700;color:var(--blue2);text-transform:uppercase;letter-spacing:.3px}
+  .ficha dd{margin:2px 0 0;font-size:14px}
+  .room.dono{border-top-color:var(--green1)}
+
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--indigo);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;display:none;z-index:60}
   .toast.show{display:block}
   .hidden{display:none!important}
@@ -210,21 +284,22 @@
 </header>
 
 <nav>
-  <button data-page="moveis" class="active">Conheça os móveis</button>
-  <button data-page="salas">Salas</button>
-  <button data-page="alteracoes">Alterações <span id="badgePend" class="badge hidden">0</span></button>
-  <button data-page="historico">Histórico</button>
+  <button data-page="moveis" class="active"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg></span><span class="lbl">Móveis</span></button>
+  <button data-page="salas"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg></span><span class="lbl">Salas</span></button>
+  <button data-page="alteracoes"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span class="lbl">Alterações</span> <span id="badgePend" class="badge hidden">0</span></button>
+  <button data-page="historico"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="lbl">Histórico</span></button>
 </nav>
 
 <main>
   <!-- PÁGINA 1 -->
   <section id="page-moveis">
     <div class="toolbar">
-      <h2>Conheça os móveis</h2>
+      <h2>Móveis</h2>
       <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
       <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
-    <div id="gridMoveis" class="grid"><div class="loading">Carregando...</div></div>
+    <div id="chipsGrupo" class="chips"></div>
+    <div id="gridMoveis"><div class="loading">Carregando...</div></div>
   </section>
 
   <!-- PÁGINA 2 -->
@@ -292,8 +367,16 @@
     <p class="hint" id="hintMovel"></p>
     <div class="field"><label>Nome do móvel</label><input id="inpNomeMovel" maxlength="80" placeholder="Ex.: Cadeira azul empilhável"></div>
     <div id="avisoParecido" class="hint hidden" style="margin:-6px 0 10px;color:var(--ruby)"></div>
-    <div class="field"><label>Foto <span id="fotoObrig" style="color:var(--ruby)">(obrigatória)</span></label><input type="file" id="inpFotoMovel" accept="image/*"></div>
-    <div class="preview" id="previewMovel">Sem foto</div>
+    <div class="field"><label>Categoria</label><select id="inpGrupoMovel"></select></div>
+    <div class="field"><label>Foto <span id="fotoObrig" style="color:var(--ruby)">(obrigatória)</span></label>
+      <input type="file" id="inpFotoMovel" accept="image/*" class="hidden">
+      <div class="preview drop" id="previewMovel" tabindex="0"></div>
+      <div class="fotobtns">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnEscolherFoto">Escolher ou tirar foto</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnColarFoto">Colar imagem</button>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="btnRecortarFoto">Recortar</button>
+      </div>
+    </div>
     <div id="blocoSalaNovo">
       <p class="hint" style="margin:14px 0 8px"><b>Opcional:</b> em qual sala está e quantos tem.</p>
       <div class="field"><label>Sala</label><select id="inpSalaNovo"></select></div>
@@ -302,6 +385,42 @@
     <div class="act" style="margin-top:14px">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarMovel">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RECORTE -->
+<div class="modal-bg" id="modalRecorte" style="z-index:70">
+  <div class="modal" style="max-width:560px">
+    <h3>Ajustar a foto</h3>
+    <p class="hint">Arraste para posicionar. Use a barra, a rodinha do mouse ou dois dedos para dar zoom.</p>
+    <div class="crop-area" id="cropArea"><img id="cropImg" alt="" draggable="false"></div>
+    <div class="crop-zoom"><span>−</span><input type="range" id="cropZoom" min="0" max="1000" value="0"><span>+</span></div>
+    <div class="act" style="flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost" id="btnCropInteira">Foto inteira</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn btn-ghost" id="btnCropCancelar">Cancelar</button>
+      <button type="button" class="btn btn-ruby" id="btnCropSalvar">Usar esta foto</button>
+    </div>
+  </div>
+</div>
+
+<!-- ZOOM DA FOTO -->
+<div class="lb hidden" id="lightbox">
+  <button type="button" class="lb-x" id="lbFechar" aria-label="Fechar">✕</button>
+  <div class="lb-scroll" id="lbScroll"><img id="lbImg" alt=""></div>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<!-- MODAL FICHA TÉCNICA -->
+<div class="modal-bg" id="modalFicha">
+  <div class="modal">
+    <h3 id="tituloFicha">Ficha técnica</h3>
+    <p class="hint">Como admin, as mudanças entram direto.</p>
+    <div id="camposFicha"></div>
+    <div class="act">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+      <button class="btn btn-ruby" id="btnSalvarFicha">Salvar ficha</button>
     </div>
   </div>
 </div>
@@ -488,6 +607,10 @@ function fmtData(ts){
 }
 function movelPorId(id){ return moveis.find(m=>m.id===id); }
 
+/* ---------- altura do cabeçalho (menu lateral no PC) ---------- */
+function ajustaHdr(){ document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px"); }
+addEventListener("resize", ajustaHdr); ajustaHdr();
+
 /* ---------- nome de quem está usando ---------- */
 function lerNome(){ try { return localStorage.getItem("moveis_nome") || ""; } catch(e){ return ""; } }
 function salvarNome(v){ try { localStorage.setItem("moveis_nome", v); } catch(e){} }
@@ -581,6 +704,8 @@ onAuthStateChanged(auth, async user => {
 function atualizarTelaAdmin(){
   const user = adminUser;
   $("btnAdmins").classList.toggle("hidden", !isDono);
+  ouvirLogAdmin();
+  $("btnNovoMovel").textContent = isAdmin ? "+ Adicionar móvel" : "+ Sugerir móvel novo";
   $("btnTrocarSenha").classList.toggle("hidden", !(user && isAdmin && user.providerData?.some(p=>p.providerId==="password")));
   $("btnLogin").classList.toggle("hidden", !!user);
   $("btnLogout").classList.toggle("hidden", !user);
@@ -618,16 +743,47 @@ renderChips();
 function totalNaEscola(movelId){
   return salas.reduce((s,sala)=>s + (Number(sala.itens?.[movelId])||0), 0);
 }
-function renderMoveis(){
-  const busca = $("buscaMovel").value.trim().toLowerCase();
-  const lista = moveis.filter(m=>m.nome.toLowerCase().includes(busca));
-  if(!lista.length){
-    $("gridMoveis").innerHTML = `<div class="empty">${moveis.length ? "Nenhum móvel encontrado." : "Nenhum móvel cadastrado ainda."}</div>`;
-    return;
-  }
-  $("gridMoveis").innerHTML = lista.map(m=>`
+function semAcentoCedo(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+/* ---------- categorias do catálogo ---------- */
+const GRUPOS_MOVEL = [
+  { id: "cadeiras",   nome: "Cadeiras e bancos" },
+  { id: "sofas",      nome: "Sofás, poltronas e pufes" },
+  { id: "mesas",      nome: "Mesas" },
+  { id: "armarios",   nome: "Armários e gaveteiros" },
+  { id: "estantes",   nome: "Estantes, separadores e araras" },
+  { id: "lousas",     nome: "Lousas e quadros" },
+  { id: "eletronicos",nome: "Eletrônicos" },
+  { id: "eletro",     nome: "Eletrodomésticos" },
+  { id: "musica",     nome: "Instrumentos musicais" },
+  { id: "lixeiras",   nome: "Lixeiras e dispensers" },
+  { id: "outros",     nome: "Outros" }
+];
+const nomeGrupo = id => GRUPOS_MOVEL.find(g=>g.id===id)?.nome || "Outros";
+function grupoAuto(nome){
+  const n = (nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const p = n.split(/\s+/)[0];
+  const tem = (...ws) => ws.some(w => n.includes(w));
+  if(["cadeira","banquinho","banco"].includes(p)) return "cadeiras";
+  if(tem("sofa","poltrona","puf")) return "sofas";
+  if(p === "mesa" || p === "mesinha") return "mesas";
+  if(["armario","gaveteiro","bau","claviculario"].includes(p) || tem("gavetinhas")) return "armarios";
+  if(["estante","separador","plataforma","arara","cabideiro"].includes(p)) return "estantes";
+  if(["lousa","quadro","flipchart","mapa","espelho"].includes(p)) return "lousas";
+  if(tem("lixeira","dispenser")) return "lixeiras";
+  if(tem("piano","teclado","violao","guitarra","baixo","bateria","tambor","tamborim","violino","ukulele","metalofone","partitura","suporte de instrumento","tripe")) return "musica";
+  if(tem("cafeteira","frigobar","geladeira","filtro de agua","micro-ondas","micro ondas","forno","chaleira","maquina de lavar","secadora","ventilador","mini cozinha")) return "eletro";
+  if(tem("computador","monitor","tv","projetor","caixa de som","impressora","telefone","relogio","extensao","tablet","plastificadora","fragmentadora","laser","revelar")) return "eletronicos";
+  return "outros";
+}
+const grupoDe = m => (m.grupo && GRUPOS_MOVEL.some(g=>g.id===m.grupo)) ? m.grupo : grupoAuto(m.nome);
+let grupoAtual = "todos";
+function opcoesGrupo(sel){
+  return GRUPOS_MOVEL.map(g=>`<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.nome)}</option>`).join("");
+}
+function cardMovel(m){
+  return `
     <div class="mcard">
-      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}">` : "Sem foto"}</div>
+      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}" data-zoom data-cap="${esc(m.nome)}">` : "Sem foto"}</div>
       <div class="bd">
         <div class="nm">${esc(m.nome)}</div>
         <div class="tt">Total na escola: <b>${totalNaEscola(m.id)}</b></div>
@@ -638,7 +794,30 @@ function renderMoveis(){
           <button class="btn btn-ghost btn-sm" data-nome-movel="${m.id}">Sugerir outro nome</button>
         </div>`}
       </div>
-    </div>`).join("");
+    </div>`;
+}
+function renderMoveis(){
+  const busca = semAcentoCedo($("buscaMovel").value.trim());
+  const porBusca = moveis.filter(m=>semAcentoCedo(m.nome).includes(busca));
+  // chips de categoria
+  const conta = id => porBusca.filter(m=>grupoDe(m)===id).length;
+  $("chipsGrupo").innerHTML = `<button class="chip ${grupoAtual==="todos"?"active":""}" data-grupo="todos">Todos (${porBusca.length})</button>` +
+    GRUPOS_MOVEL.filter(g=>conta(g.id)).map(g=>`<button class="chip ${grupoAtual===g.id?"active":""}" data-grupo="${g.id}">${esc(g.nome)} (${conta(g.id)})</button>`).join("");
+  document.querySelectorAll("[data-grupo]").forEach(b=>b.onclick=()=>{ grupoAtual=b.dataset.grupo; renderMoveis(); });
+  const lista = grupoAtual==="todos" ? porBusca : porBusca.filter(m=>grupoDe(m)===grupoAtual);
+  if(!lista.length){
+    $("gridMoveis").innerHTML = `<div class="empty">${moveis.length ? "Nenhum móvel encontrado." : "Nenhum móvel cadastrado ainda."}</div>`;
+    return;
+  }
+  const grupos = grupoAtual==="todos" ? GRUPOS_MOVEL : GRUPOS_MOVEL.filter(g=>g.id===grupoAtual);
+  $("gridMoveis").innerHTML = grupos.map(g=>{
+    const doGrupo = lista.filter(m=>grupoDe(m)===g.id);
+    if(!doGrupo.length) return "";
+    return `<h3 class="sec grupo-tit">${esc(g.nome)} <span>${doGrupo.length}</span></h3><div class="grid">${doGrupo.map(cardMovel).join("")}</div>`;
+  }).join("");
+  bindCardsMovel();
+}
+function bindCardsMovel(){
   document.querySelectorAll("[data-edit-movel]").forEach(b=>b.onclick=()=>abrirMovel(b.dataset.editMovel));
   document.querySelectorAll("[data-nome-movel]").forEach(b=>b.onclick=()=>abrirNome(b.dataset.nomeMovel));
   document.querySelectorAll("[data-del-movel]").forEach(b=>b.onclick=()=>excluirMovel(b.dataset.delMovel));
@@ -675,10 +854,18 @@ function abrirMovel(id){
   $("inpQtdNovo").value = "";
   $("btnSalvarMovel").textContent = id || isAdmin ? "Salvar" : "Enviar para aprovação";
   $("inpNomeMovel").value = m?.nome || "";
+  $("inpGrupoMovel").innerHTML = opcoesGrupo(m ? grupoDe(m) : "outros");
+  grupoTocado = !!m;
   $("inpFotoMovel").value = "";
-  $("previewMovel").innerHTML = fotoAtual ? `<img src="${fotoAtual}">` : "Sem foto";
+  fotoFonte = fotoAtual;
+  mostrarPreview();
   openModal("modalMovel");
 }
+let grupoTocado = false;
+$("inpGrupoMovel").onchange = () => { grupoTocado = true; };
+$("inpNomeMovel").addEventListener("input", () => {
+  if(!movelEditando && !grupoTocado) $("inpGrupoMovel").value = grupoAuto($("inpNomeMovel").value);
+});
 
 // reduz a foto pra caber no banco (máx. 800px, JPEG)
 function reduzirImagem(file){
@@ -700,23 +887,163 @@ function reduzirImagem(file){
     img.src = url;
   });
 }
-$("inpFotoMovel").onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try { fotoAtual = await reduzirImagem(f); $("previewMovel").innerHTML = `<img src="${fotoAtual}">`; }
-  catch(err){ toast("Não consegui ler essa imagem."); }
+/* ---------- foto: escolher, colar, arrastar, recortar ---------- */
+let fotoFonte = null;   // imagem original (para recortar de novo)
+function mostrarPreview(){
+  $("previewMovel").innerHTML = fotoAtual
+    ? `<img src="${fotoAtual}" alt="">`
+    : `<div class="drop-txt"><b>Sem foto</b><br>Toque em "Escolher ou tirar foto"<br><span class="so-pc">ou cole com Ctrl+V / arraste a imagem aqui</span></div>`;
+  $("btnRecortarFoto").classList.toggle("hidden", !fotoFonte);
+}
+function receberImagem(blobOuUrl){
+  if(!blobOuUrl) return;
+  if(typeof blobOuUrl !== "string" && !/^image\//.test(blobOuUrl.type || "")) return toast("Isso não parece uma imagem.");
+  const url = typeof blobOuUrl === "string" ? blobOuUrl : URL.createObjectURL(blobOuUrl);
+  fotoFonte = url;
+  abrirRecorte(url);
+}
+$("btnEscolherFoto").onclick = () => $("inpFotoMovel").click();
+$("previewMovel").onclick = () => { if(!fotoAtual) $("inpFotoMovel").click(); };
+$("inpFotoMovel").onchange = e => { receberImagem(e.target.files[0]); e.target.value = ""; };
+$("btnRecortarFoto").onclick = () => { if(fotoFonte) abrirRecorte(fotoFonte); };
+$("btnColarFoto").onclick = async () => {
+  try {
+    if(!navigator.clipboard?.read) throw new Error("sem suporte");
+    const itens = await navigator.clipboard.read();
+    for(const it of itens){
+      const tipo = it.types.find(t => t.startsWith("image/"));
+      if(tipo){ receberImagem(await it.getType(tipo)); return; }
+    }
+    toast("Não tem imagem copiada. Copie uma foto e tente de novo.");
+  } catch(e){
+    toast("Não consegui colar por aqui. No computador use Ctrl+V com a janela aberta.");
+  }
 };
+// Ctrl+V com a janela do móvel aberta
+document.addEventListener("paste", e => {
+  if(!$("modalMovel").classList.contains("open") || $("modalRecorte").classList.contains("open")) return;
+  const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if(f){ e.preventDefault(); receberImagem(f.getAsFile()); }
+});
+// arrastar e soltar
+["dragenter","dragover"].forEach(ev => $("previewMovel").addEventListener(ev, e => { e.preventDefault(); $("previewMovel").classList.add("sobre"); }));
+["dragleave","drop"].forEach(ev => $("previewMovel").addEventListener(ev, e => { e.preventDefault(); $("previewMovel").classList.remove("sobre"); }));
+$("previewMovel").addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if(f) receberImagem(f); });
+
+/* ---------- recorte 4:3 (arrastar + zoom) ---------- */
+const crop = { img: null, w: 0, h: 0, W: 0, H: 0, s: 1, sMin: 1, sMax: 4, x: 0, y: 0, ptrs: new Map(), dist0: 0, s0: 1 };
+function abrirRecorte(url){
+  const img = $("cropImg");
+  img.onload = () => {
+    openModal("modalRecorte");
+    requestAnimationFrame(() => {
+      crop.w = img.naturalWidth; crop.h = img.naturalHeight;
+      crop.W = $("cropArea").clientWidth; crop.H = $("cropArea").clientHeight;
+      crop.sMin = Math.min(crop.W/crop.w, crop.H/crop.h);        // foto inteira
+      const cobre = Math.max(crop.W/crop.w, crop.H/crop.h);       // preenche o quadro
+      crop.sMax = cobre * 4;
+      definirZoom(cobre, crop.W/2, crop.H/2, true);
+    });
+  };
+  img.onerror = () => toast("Não consegui abrir essa imagem.");
+  img.src = url;
+}
+function limitarCrop(){
+  const iw = crop.w*crop.s, ih = crop.h*crop.s;
+  crop.x = iw >= crop.W ? Math.min(0, Math.max(crop.W - iw, crop.x)) : (crop.W - iw)/2;
+  crop.y = ih >= crop.H ? Math.min(0, Math.max(crop.H - ih, crop.y)) : (crop.H - ih)/2;
+}
+function desenharCrop(){
+  limitarCrop();
+  $("cropImg").style.transform = `translate(${crop.x}px,${crop.y}px) scale(${crop.s})`;
+  const t = Math.log(crop.s/crop.sMin) / Math.log(crop.sMax/crop.sMin);
+  $("cropZoom").value = Math.round(t*1000);
+}
+function definirZoom(novo, cx, cy, centralizar){
+  novo = Math.max(crop.sMin, Math.min(crop.sMax, novo));
+  if(centralizar){ crop.x = (crop.W - crop.w*novo)/2; crop.y = (crop.H - crop.h*novo)/2; }
+  else { crop.x = cx - (cx - crop.x) * (novo/crop.s); crop.y = cy - (cy - crop.y) * (novo/crop.s); }
+  crop.s = novo; desenharCrop();
+}
+$("cropZoom").oninput = e => {
+  const t = e.target.value/1000;
+  definirZoom(crop.sMin * Math.pow(crop.sMax/crop.sMin, t), crop.W/2, crop.H/2);
+};
+$("cropArea").addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = $("cropArea").getBoundingClientRect();
+  definirZoom(crop.s * (e.deltaY < 0 ? 1.1 : 1/1.1), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+$("cropArea").addEventListener("pointerdown", e => {
+  $("cropArea").setPointerCapture(e.pointerId);
+  crop.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if(crop.ptrs.size === 2){ const [a,b] = [...crop.ptrs.values()]; crop.dist0 = Math.hypot(a.x-b.x, a.y-b.y); crop.s0 = crop.s; }
+});
+$("cropArea").addEventListener("pointermove", e => {
+  const ant = crop.ptrs.get(e.pointerId); if(!ant) return;
+  const atual = { x: e.clientX, y: e.clientY };
+  if(crop.ptrs.size === 1){
+    crop.x += atual.x - ant.x; crop.y += atual.y - ant.y; crop.ptrs.set(e.pointerId, atual); desenharCrop();
+  } else if(crop.ptrs.size === 2){
+    crop.ptrs.set(e.pointerId, atual);
+    const [a,b] = [...crop.ptrs.values()];
+    const r = $("cropArea").getBoundingClientRect();
+    definirZoom(crop.s0 * Math.hypot(a.x-b.x, a.y-b.y) / crop.dist0, (a.x+b.x)/2 - r.left, (a.y+b.y)/2 - r.top);
+  }
+});
+["pointerup","pointercancel"].forEach(ev => $("cropArea").addEventListener(ev, e => crop.ptrs.delete(e.pointerId)));
+$("btnCropInteira").onclick = () => definirZoom(crop.sMin, 0, 0, true);
+$("btnCropCancelar").onclick = () => $("modalRecorte").classList.remove("open");
+$("btnCropSalvar").onclick = () => {
+  const OW = 960, OH = 720, k = OW / crop.W;
+  const c = document.createElement("canvas"); c.width = OW; c.height = OH;
+  const g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, OW, OH);
+  g.imageSmoothingQuality = "high";
+  g.drawImage($("cropImg"), crop.x*k, crop.y*k, crop.w*crop.s*k, crop.h*crop.s*k);
+  let q = 0.82, data = c.toDataURL("image/jpeg", q);
+  while(data.length > 600000 && q > 0.4){ q -= 0.08; data = c.toDataURL("image/jpeg", q); }
+  fotoAtual = data;
+  $("modalRecorte").classList.remove("open");
+  mostrarPreview();
+};
+
+/* ---------- zoom ao tocar na foto ---------- */
+document.addEventListener("click", e => {
+  const im = e.target.closest("[data-zoom]");
+  if(!im) return;
+  e.preventDefault(); e.stopPropagation();
+  $("lbImg").src = im.currentSrc || im.src;
+  $("lbCap").textContent = im.dataset.cap || "";
+  $("lbImg").classList.remove("grande");
+  $("lightbox").classList.remove("hidden");
+}, true);
+$("lbImg").onclick = e => {
+  e.stopPropagation();
+  const sc = $("lbScroll"), r = $("lbImg").getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  $("lbImg").classList.toggle("grande");
+  if($("lbImg").classList.contains("grande")){
+    sc.scrollLeft = fx * sc.scrollWidth - sc.clientWidth/2;
+    sc.scrollTop  = fy * sc.scrollHeight - sc.clientHeight/2;
+  }
+};
+$("lbFechar").onclick = () => $("lightbox").classList.add("hidden");
+$("lbScroll").onclick = e => { if(e.target === $("lbScroll")) $("lightbox").classList.add("hidden"); };
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("lightbox").classList.add("hidden"); });
 $("btnSalvarMovel").onclick = async () => {
   const nome = $("inpNomeMovel").value.trim();
   if(!nome) return toast("Coloque o nome do móvel.");
+  const grupo = $("inpGrupoMovel").value;
   if(movelEditando){
-    const antes = movelPorId(movelEditando)?.nome;
+    const m0 = movelPorId(movelEditando);
+    const antes = m0?.nome;
     try {
       const b = writeBatch(db);
-      b.update(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null});
-      if(antes && antes !== nome)
-        b.set(doc(collection(db,"alteracoes")), {tipo:"nome", movelId: movelEditando, movelNome: antes, nomeNovo: nome,
-          autor: nomeAdmin(), status: "aprovada", criadoEm: serverTimestamp(),
-          decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
+      b.update(doc(db,"moveis",movelEditando), {nome, foto: fotoAtual || null, grupo});
+      if(antes && antes !== nome) logAdmin(b, {tipo:"nome", movelNome: antes, nomeNovo: nome});
+      if(m0 && (m0.foto||null) !== (fotoAtual||null)) logAdmin(b, {tipo:"foto", movelNome: nome});
+      if(m0 && grupoDe(m0) !== grupo) logAdmin(b, {tipo:"grupo", movelNome: nome, de: nomeGrupo(grupoDe(m0)), para: nomeGrupo(grupo)});
       await b.commit();
       closeModals(); toast("Móvel salvo!");
     } catch(e){ toast("Erro ao salvar: " + e.message); }
@@ -732,18 +1059,14 @@ $("btnSalvarMovel").onclick = async () => {
     if(isAdmin){
       const b = writeBatch(db);
       const ref = doc(collection(db,"moveis"));
-      b.set(ref, {nome, foto: fotoAtual, criadoEm: serverTimestamp()});
-      if(sala){
-        b.update(doc(db,"salas",sala.id), { [`itens.${ref.id}`]: qtd });
-        b.set(doc(collection(db,"alteracoes")), {tipo:"novo_movel", movelId: ref.id, movelNome: nome,
-          salaId: sala.id, salaNome: sala.nome, categoria: sala.categoria, de: 0, para: qtd,
-          autor: nomeAdmin(), status: "aprovada", criadoEm: serverTimestamp(),
-          decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
-      }
+      b.set(ref, {nome, foto: fotoAtual, grupo, criadoEm: serverTimestamp()});
+      if(sala) b.update(doc(db,"salas",sala.id), { [`itens.${ref.id}`]: qtd });
+      logAdmin(b, {tipo:"novo_movel", movelNome: nome, grupo: nomeGrupo(grupo),
+        salaNome: sala?.nome || null, categoria: sala?.categoria || null, para: sala ? qtd : null});
       await b.commit();
       toast("Móvel adicionado!");
     } else {
-      const dados = {nome, foto: fotoAtual, status: "pendente", autor: nomeAtual(), criadoEm: serverTimestamp()};
+      const dados = {nome, foto: fotoAtual, grupo, status: "pendente", autor: nomeAtual(), criadoEm: serverTimestamp()};
       if(sala) Object.assign(dados, {salaId: sala.id, salaNome: sala.nome, categoria: sala.categoria, qtd});
       await addDoc(collection(db,"moveis"), dados);
       toast("Enviado! O móvel aparece no catálogo depois que o admin aprovar.");
@@ -755,7 +1078,8 @@ async function excluirMovel(id){
   const m = movelPorId(id);
   const emUso = totalNaEscola(id);
   if(!confirm(`Excluir "${m.nome}"?${emUso ? `\nAinda tem ${emUso} unidade(s) registradas nas salas.` : ""}`)) return;
-  try { await deleteDoc(doc(db,"moveis",id)); toast("Móvel excluído."); }
+  try { const b = writeBatch(db); b.delete(doc(db,"moveis",id)); logAdmin(b, {tipo:"excluir_movel", movelNome: m.nome, para: emUso});
+        await b.commit(); toast("Móvel excluído."); }
   catch(e){ toast("Erro: " + e.message); }
 }
 
@@ -835,13 +1159,16 @@ function renderSalas(){
       <ul class="items">
         ${itens.length ? itens.map(i=>`
           <li class="clicavel" data-item-sala="${s.id}" data-item-movel="${i.mid}" title="Tocar para alterar">
-            <div class="th">${i.m?.foto ? `<img src="${i.m.foto}">` : ""}</div>
+            <div class="th">${i.m?.foto ? `<img src="${i.m.foto}" data-zoom data-cap="${esc(i.m.nome)}">` : ""}</div>
             <div class="n">${esc(i.m?.nome || "(móvel excluído)")}</div>
             <div class="q">${i.q}</div>
           </li>`).join("") : `<li class="empty">Nenhum móvel registrado.</li>`}
       </ul>
       ${s.obs ? `<div class="obs"><b>Obs:</b> ${esc(s.obs)}</div>` : ""}
+      ${fichasAbertas.has(s.id) ? htmlFicha(s) : ""}
       <div class="ft">
+        <button class="btn btn-ghost btn-sm" data-ficha="${s.id}">${fichasAbertas.has(s.id) ? "Esconder ficha técnica" : "Ficha técnica"}</button>
+        <span style="flex:1"></span>
         ${isAdmin ? `<button class="btn btn-ghost btn-sm" data-edit-sala="${s.id}">Editar sala</button>
                      <button class="btn btn-ghost btn-sm" data-del-sala="${s.id}">Excluir</button>` : ""}
         <button class="btn btn-ruby btn-sm" data-qtd="${s.id}">${isAdmin ? "Alterar móveis" : "Sugerir alteração"}</button>
@@ -859,11 +1186,67 @@ function renderSalas(){
   document.querySelectorAll("[data-qtd]").forEach(b=>b.onclick=()=>abrirQtd(b.dataset.qtd));
   document.querySelectorAll("[data-item-sala]").forEach(li=>li.onclick=()=>abrirQtd(li.dataset.itemSala, li.dataset.itemMovel));
   document.querySelectorAll("[data-edit-sala]").forEach(b=>b.onclick=()=>abrirSala(b.dataset.editSala));
+  document.querySelectorAll("[data-ficha]").forEach(b=>b.onclick=()=>{
+    const id = b.dataset.ficha; fichasAbertas.has(id) ? fichasAbertas.delete(id) : fichasAbertas.add(id); renderSalas(); });
+  document.querySelectorAll("[data-edit-ficha]").forEach(b=>b.onclick=()=>abrirFicha(b.dataset.editFicha));
   document.querySelectorAll("[data-del-sala]").forEach(b=>b.onclick=()=>excluirSala(b.dataset.delSala));
 }
 $("buscaSala").oninput = renderSalas;
 $("btnAbrirTodas").onclick = () => { salas.filter(s=>s.categoria===catAtual).forEach(s=>salasAbertas.add(s.id)); renderSalas(); };
 $("btnFecharTodas").onclick = () => { salasAbertas.clear(); renderSalas(); };
+
+/* ---------- ficha técnica ---------- */
+const CAMPOS_FICHA = [
+  ["piso", "Piso", "Ex.: porcelanato cinza 60x60"],
+  ["forro", "Forro / teto", "Ex.: forro de gesso"],
+  ["parede", "Parede", "Ex.: pintura branca, meia parede azulejo"],
+  ["portas", "Portas", "Ex.: 1 porta de madeira com visor"],
+  ["janelas", "Janelas / persianas", "Ex.: 3 janelas com persiana"],
+  ["iluminacao", "Iluminação", "Ex.: 6 luminárias LED"],
+  ["clima", "Ar-condicionado / ventilação", "Ex.: 1 split 24.000 BTU"],
+  ["tomadas", "Tomadas / rede", "Ex.: 8 tomadas, 2 pontos de rede"],
+  ["area", "Área (m²)", "Ex.: 48"],
+  ["outros", "Outras informações", ""]
+];
+const fichasAbertas = new Set();
+function htmlFicha(s){
+  const f = s.ficha || {};
+  const preenchidos = CAMPOS_FICHA.filter(([k]) => (f[k]||"").trim());
+  return `<div class="ficha">
+    <div class="ficha-hd"><b>Ficha técnica</b>
+      ${isAdmin ? `<button class="btn btn-ghost btn-sm" data-edit-ficha="${s.id}">${preenchidos.length ? "Editar ficha" : "Preencher ficha"}</button>` : ""}</div>
+    ${preenchidos.length ? `<dl>${preenchidos.map(([k,l]) => `<div><dt>${l}</dt><dd>${esc(f[k])}</dd></div>`).join("")}</dl>`
+      : `<div class="empty">Nenhuma informação ainda.${isAdmin ? "" : " Só os admins preenchem."}</div>`}
+  </div>`;
+}
+let fichaSala = null;
+function abrirFicha(id){
+  fichaSala = salas.find(x=>x.id===id); if(!fichaSala) return;
+  const f = fichaSala.ficha || {};
+  $("tituloFicha").textContent = "Ficha técnica · " + fichaSala.nome;
+  $("camposFicha").innerHTML = CAMPOS_FICHA.map(([k,l,ph]) => `
+    <div class="field"><label>${l}</label>${k==="outros"
+      ? `<textarea data-campo="${k}" style="min-height:70px" maxlength="500" placeholder="${ph}">${esc(f[k]||"")}</textarea>`
+      : `<input data-campo="${k}" maxlength="150" placeholder="${ph}" value="${esc(f[k]||"")}" ${k==="area"?'inputmode="decimal"':""}>`}</div>`).join("");
+  openModal("modalFicha");
+}
+$("btnSalvarFicha").onclick = async () => {
+  const f0 = fichaSala.ficha || {}, novo = {}, mudou = [];
+  document.querySelectorAll("#camposFicha [data-campo]").forEach(el => {
+    const k = el.dataset.campo, v = el.value.trim();
+    novo[k] = v;
+    if((f0[k]||"") !== v) mudou.push(CAMPOS_FICHA.find(c=>c[0]===k)[1] + (v ? `: ${v}` : " (apagado)"));
+  });
+  if(!mudou.length){ closeModals(); return; }
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db,"salas",fichaSala.id), {ficha: novo});
+    logAdmin(b, {tipo:"ficha", salaNome: fichaSala.nome, categoria: fichaSala.categoria, campos: mudou.join(" · ").slice(0, 600)});
+    await b.commit();
+    fichasAbertas.add(fichaSala.id);
+    closeModals(); toast("Ficha técnica salva!");
+  } catch(e){ toast("Erro: " + e.message); }
+};
 
 let salaEditando = null;
 $("btnNovaSala").onclick = () => abrirSala(null);
@@ -882,15 +1265,19 @@ $("btnSalvarSala").onclick = async () => {
   const obs = $("inpObsSala").value.trim();
   if(!nome) return toast("Coloque o nome da sala.");
   try {
-    if(salaEditando) await updateDoc(doc(db,"salas",salaEditando), {nome, categoria, obs});
-    else await addDoc(collection(db,"salas"), {nome, categoria, obs, itens:{}, criadoEm: serverTimestamp()});
+    const b = writeBatch(db);
+    if(salaEditando) b.update(doc(db,"salas",salaEditando), {nome, categoria, obs});
+    else b.set(doc(collection(db,"salas")), {nome, categoria, obs, itens:{}, criadoEm: serverTimestamp()});
+    logAdmin(b, {tipo:"sala", acao: salaEditando ? "Editou" : "Criou", salaNome: nome, categoria});
+    await b.commit();
     closeModals(); toast("Sala salva!");
   } catch(e){ toast("Erro: " + e.message); }
 };
 async function excluirSala(id){
   const s = salas.find(x=>x.id===id);
   if(!confirm(`Excluir a sala "${s.nome}" e os móveis registrados nela?`)) return;
-  try { await deleteDoc(doc(db,"salas",id)); toast("Sala excluída."); }
+  try { const b = writeBatch(db); b.delete(doc(db,"salas",id)); logAdmin(b, {tipo:"sala", acao:"Excluiu", salaNome: s.nome, categoria: s.categoria});
+        await b.commit(); toast("Sala excluída."); }
   catch(e){ toast("Erro: " + e.message); }
 }
 
@@ -1066,8 +1453,7 @@ $("btnSalvarQtd").onclick = async () => {
     if(isAdmin){
       const b = writeBatch(db);
       b.update(doc(db,"salas",salaQtd.id), { [`itens.${movelId}`]: para>0 ? para : deleteField() });
-      b.set(doc(collection(db,"alteracoes")), {...registro, status:"aprovada",
-        decididoPor: adminUser.email, decididoPorNome: nomeAdmin(), decididoEm: serverTimestamp()});
+      logAdmin(b, {tipo:"quantidade", salaNome: salaQtd.nome, categoria: salaQtd.categoria, movelNome: m.nome, de, para});
       await b.commit();
       toast("Alteração salva!");
     } else {
@@ -1254,6 +1640,33 @@ $("btnTrocarSenha").onclick = async () => {
   catch(e){ toast(e.code === "auth/requires-recent-login" ? "Por segurança, saia, entre de novo e troque a senha." : "Erro: " + e.message); }
 };
 
+function logAdmin(batch, dados){
+  batch.set(doc(collection(db,"logAdmin")), {...dados, autor: nomeAdmin(), autorEmail: adminUser?.email || "", criadoEm: serverTimestamp()});
+}
+let logAdm = [], pararLogAdm = null;
+function ouvirLogAdmin(){
+  if(pararLogAdm){ pararLogAdm(); pararLogAdm = null; }
+  logAdm = [];
+  if(!isDono) return;
+  pararLogAdm = onSnapshot(query(collection(db,"logAdmin"), orderBy("criadoEm","desc")),
+    snap => { logAdm = snap.docs.map(d=>({id:d.id, ...d.data()})); renderHistorico(); },
+    () => {});
+}
+function textoLog(a){
+  const B = t => `<b>${esc(t)}</b>`, de = (x,y) => `<span class="de">${esc(x)}</span> → <span class="para">${esc(y)}</span>`;
+  switch(a.tipo){
+    case "quantidade":    return `${B(a.movelNome)} em ${B(a.salaNome)}: ${de(a.de, a.para)}`;
+    case "nome":          return `Nome do móvel: ${de(a.movelNome, a.nomeNovo)}`;
+    case "foto":          return `Trocou a foto de ${B(a.movelNome)}`;
+    case "grupo":         return `${B(a.movelNome)} mudou de categoria: ${de(a.de, a.para)}`;
+    case "novo_movel":    return `Adicionou ${B(a.movelNome)} ao catálogo` + (a.salaNome ? ` (${a.para} em ${esc(a.salaNome)})` : "");
+    case "excluir_movel": return `Excluiu ${B(a.movelNome)} do catálogo` + (a.para ? ` (tinha ${a.para} nas salas)` : "");
+    case "sala":          return `${esc(a.acao)} a sala ${B(a.salaNome)}` + (a.categoria ? ` · ${esc(a.categoria)}` : "");
+    case "ficha":         return `Ficha técnica de ${B(a.salaNome)}: ${esc(a.campos || "")}`;
+    default:              return esc(a.tipo || "");
+  }
+}
+
 function nomeAdmin(){ return nomeAtual() || adminUser?.displayName || adminUser?.email || "Admin"; }
 const GRUPOS_HIST = [
   { id: "novo",  titulo: "Móveis novos",            filtro: a => a.tipo === "novo_movel" },
@@ -1292,7 +1705,27 @@ function renderHistorico(){
     .filter(a => a.status !== "pendente" && (fs === "todas" || a.status === fs))
     .filter(a => !busca || semAcento([a.salaNome,a.movelNome,a.nomeNovo,a.autor,a.decididoPorNome,a.categoria].join(" ")).includes(busca))
     .sort((x,y) => (y.decididoEm?.seconds ?? 9e12) - (x.decididoEm?.seconds ?? 9e12));
-  $("gruposHist").innerHTML = GRUPOS_HIST.map(g => {
+  let htmlDono = "";
+  if(isDono){
+    const lg = logAdm.filter(a => !busca || semAcento([a.movelNome,a.nomeNovo,a.salaNome,a.autor,a.categoria].join(" ")).includes(busca));
+    const aberto = histAbertos.has("dono") || (busca && lg.length);
+    htmlDono = `
+    <div class="room dono ${aberto ? "aberta" : ""}">
+      <button type="button" class="hd" data-toggle-hist="dono">
+        <div><div class="t">Feito direto pelos admins <span class="st aprovada" style="margin-left:6px">só você vê</span></div>
+          <div class="c">${lg.length} mudança${lg.length===1?"":"s"} sem passar por aprovação</div></div>
+        <div style="flex:1"></div>
+        <span class="seta" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="corpo"><div class="hlista">${lg.length ? lg.map(a=>`
+        <div class="hcard">
+          <div class="arrow">${textoLog(a)}</div>
+          ${a.categoria ? `<div class="meta">${esc(predioDe(a.categoria))} · ${esc(a.categoria)}</div>` : ""}
+          <div class="meta">Por <b>${esc(a.autor)}</b> em ${fmtData(a.criadoEm)}</div>
+        </div>`).join("") : `<div class="empty">Nada por aqui ainda.</div>`}</div></div>
+    </div>`;
+  }
+  $("gruposHist").innerHTML = htmlDono + GRUPOS_HIST.map(g => {
     const lista = base.filter(g.filtro);
     const nA = lista.filter(a=>a.status==="aprovada").length, nR = lista.length - nA;
     const aberto = histAbertos.has(g.id) || (busca && lista.length);

@@ -19,6 +19,12 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('uid', '') == request.auth.uid));
     }
 
+    // Registro do que os admins mudam direto (sem aprovação): só o dono lê
+    match /logAdmin/{id} {
+      allow create: if isAdmin();
+      allow read, update, delete: if isDono();
+    }
+
     match /admins/{email} {
       allow read: if isDono() || (request.auth != null && request.auth.token.email.lower() == email);
       allow write: if isDono();
@@ -30,7 +36,7 @@ service cloud.firestore {
     match /moveis/{id} {
       allow read: if true;
       allow create: if isAdmin() || (
-        request.resource.data.keys().hasOnly(['nome','foto','status','autor','criadoEm','salaId','salaNome','categoria','qtd'])
+        request.resource.data.keys().hasOnly(['nome','foto','grupo','status','autor','criadoEm','salaId','salaNome','categoria','qtd'])
         && request.resource.data.status == 'pendente'
         && request.resource.data.nome is string
         && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 80
