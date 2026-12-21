@@ -332,7 +332,6 @@
     <div class="toolbar">
       <h2>Móveis</h2>
       <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
-      <button class="btn btn-ghost admin-only hidden" id="btnArrumarFotos" title="Tira bordas brancas e deixa todas as fotos no mesmo formato">Arrumar fotos</button>
       <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
     <div class="filtrofoto" id="filtroFoto"></div>
@@ -443,7 +442,7 @@
 <div class="modal-bg" id="modalRecorte" style="z-index:70">
   <div class="modal" style="max-width:560px">
     <h3>Ajustar a foto</h3>
-    <p class="hint">A foto já vem enquadrada preenchendo o quadro. Se quiser, arraste para ajustar ou dê zoom (barra, rodinha do mouse ou dois dedos).</p>
+    <p class="hint">Confira se o móvel aparece inteiro. Arraste para ajustar ou dê zoom (barra, rodinha do mouse ou dois dedos). "Preencher" ocupa o quadro todo; "Mostrar inteira" não corta nada.</p>
     <div class="crop-area" id="cropArea"><div class="crop-fundo" id="cropFundo"></div><img id="cropImg" alt="" draggable="false"></div>
     <div class="crop-zoom"><span>−</span><input type="range" id="cropZoom" min="0" max="1000" value="0"><span>+</span></div>
     <div class="act" style="flex-wrap:wrap">
@@ -914,7 +913,7 @@ function bindCardsMovel(){
 }
 $("buscaMovel").oninput = renderMoveis;
 $("btnNovoMovel").onclick = () => abrirMovel(null);
-$("btnArrumarFotos").onclick = arrumarFotos;
+// botão "Arrumar fotos" removido: ele cortava fotos em pé e não dava para desfazer
 $("inpNomeMovel").addEventListener("input", () => {
   if(movelEditando) return;
   const t = semAcento($("inpNomeMovel").value.trim());
@@ -1035,7 +1034,9 @@ function abrirRecorte(url){
       crop.sMin = Math.min(crop.W/crop.w, crop.H/crop.h);        // foto inteira
       const cobre = Math.max(crop.W/crop.w, crop.H/crop.h);       // preenche o quadro
       crop.sMax = cobre * 4;
-      definirZoom(cobre, crop.W/2, crop.H/2, true);
+      // foto em pé (móvel alto): começa mostrando inteira para não cortar em cima/embaixo
+      const emPe = (crop.w/crop.h) < (4/3) * 0.8;
+      definirZoom(emPe ? crop.sMin : cobre, crop.W/2, crop.H/2, true);
     });
   };
   img.onerror = () => toast("Não consegui abrir essa imagem.");
