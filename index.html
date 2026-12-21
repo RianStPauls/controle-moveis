@@ -48,8 +48,8 @@
   /* Móveis */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
   .mcard{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--blue4);display:flex;flex-direction:column}
-  .mcard .ph{aspect-ratio:4/3;background:var(--blue4);display:flex;align-items:center;justify-content:center;color:var(--blue2);font-size:12px}
-  .mcard .ph img{width:100%;height:100%;object-fit:cover}
+  .mcard .ph{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--blue4);display:flex;align-items:center;justify-content:center;color:var(--blue2);font-size:12px;flex-shrink:0}
+  .mcard .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
   .mcard .bd{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
   .mcard .nm{font-weight:700;font-size:15px}
   .mcard .tt{font-size:12px;color:var(--blue2)}
@@ -94,7 +94,7 @@
   .items li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--blue4)}
   .items li:last-child{border-bottom:none}
   .items .th{width:34px;height:34px;border-radius:6px;background:var(--blue4);overflow:hidden;flex-shrink:0}
-  .items .th img{width:100%;height:100%;object-fit:cover}
+  .items .th img{width:100%;height:100%;object-fit:cover;display:block}
   .items .n{flex:1}
   .items .q{font-weight:700;font-size:16px;min-width:30px;text-align:right}
   .room .ft{padding:10px 14px;display:flex;gap:8px;justify-content:flex-end}
@@ -236,6 +236,7 @@
   .crop-area{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#fff;border-radius:8px;
      touch-action:none;cursor:grab;outline:2px solid var(--indigo);user-select:none;-webkit-user-select:none}
   .crop-area:active{cursor:grabbing}
+  .crop-fundo{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(18px) brightness(.92)}
   .crop-area img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
   .crop-zoom{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-weight:700;color:var(--blue1)}
   .crop-zoom input{flex:1;accent-color:var(--ruby)}
@@ -296,6 +297,7 @@
     <div class="toolbar">
       <h2>Móveis</h2>
       <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
+      <button class="btn btn-ghost admin-only hidden" id="btnArrumarFotos" title="Tira bordas brancas e deixa todas as fotos no mesmo formato">Arrumar fotos</button>
       <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
     <div id="chipsGrupo" class="chips"></div>
@@ -393,11 +395,12 @@
 <div class="modal-bg" id="modalRecorte" style="z-index:70">
   <div class="modal" style="max-width:560px">
     <h3>Ajustar a foto</h3>
-    <p class="hint">Arraste para posicionar. Use a barra, a rodinha do mouse ou dois dedos para dar zoom.</p>
-    <div class="crop-area" id="cropArea"><img id="cropImg" alt="" draggable="false"></div>
+    <p class="hint">A foto já vem enquadrada preenchendo o quadro. Se quiser, arraste para ajustar ou dê zoom (barra, rodinha do mouse ou dois dedos).</p>
+    <div class="crop-area" id="cropArea"><div class="crop-fundo" id="cropFundo"></div><img id="cropImg" alt="" draggable="false"></div>
     <div class="crop-zoom"><span>−</span><input type="range" id="cropZoom" min="0" max="1000" value="0"><span>+</span></div>
     <div class="act" style="flex-wrap:wrap">
-      <button type="button" class="btn btn-ghost" id="btnCropInteira">Foto inteira</button>
+      <button type="button" class="btn btn-ghost" id="btnCropInteira">Mostrar inteira</button>
+      <button type="button" class="btn btn-ghost" id="btnCropPreencher">Preencher</button>
       <span style="flex:1"></span>
       <button type="button" class="btn btn-ghost" id="btnCropCancelar">Cancelar</button>
       <button type="button" class="btn btn-ruby" id="btnCropSalvar">Usar esta foto</button>
@@ -824,6 +827,7 @@ function bindCardsMovel(){
 }
 $("buscaMovel").oninput = renderMoveis;
 $("btnNovoMovel").onclick = () => abrirMovel(null);
+$("btnArrumarFotos").onclick = arrumarFotos;
 $("inpNomeMovel").addEventListener("input", () => {
   if(movelEditando) return;
   const t = semAcento($("inpNomeMovel").value.trim());
@@ -946,6 +950,7 @@ function abrirRecorte(url){
     });
   };
   img.onerror = () => toast("Não consegui abrir essa imagem.");
+  $("cropFundo").style.backgroundImage = `url("${url}")`;
   img.src = url;
 }
 function limitarCrop(){
@@ -993,20 +998,99 @@ $("cropArea").addEventListener("pointermove", e => {
 });
 ["pointerup","pointercancel"].forEach(ev => $("cropArea").addEventListener(ev, e => crop.ptrs.delete(e.pointerId)));
 $("btnCropInteira").onclick = () => definirZoom(crop.sMin, 0, 0, true);
+$("btnCropPreencher").onclick = () => definirZoom(Math.max(crop.W/crop.w, crop.H/crop.h), 0, 0, true);
 $("btnCropCancelar").onclick = () => $("modalRecorte").classList.remove("open");
 $("btnCropSalvar").onclick = () => {
   const OW = 960, OH = 720, k = OW / crop.W;
   const c = document.createElement("canvas"); c.width = OW; c.height = OH;
   const g = c.getContext("2d");
-  g.fillStyle = "#ffffff"; g.fillRect(0, 0, OW, OH);
+  const im = $("cropImg");
+  const cobre = crop.w*crop.s >= crop.W - 1 && crop.h*crop.s >= crop.H - 1;
+  if(!cobre) pintarFundoDesfocado(g, im, crop.w, crop.h, OW, OH);
   g.imageSmoothingQuality = "high";
-  g.drawImage($("cropImg"), crop.x*k, crop.y*k, crop.w*crop.s*k, crop.h*crop.s*k);
+  g.drawImage(im, crop.x*k, crop.y*k, crop.w*crop.s*k, crop.h*crop.s*k);
   let q = 0.82, data = c.toDataURL("image/jpeg", q);
   while(data.length > 600000 && q > 0.4){ q -= 0.08; data = c.toDataURL("image/jpeg", q); }
   fotoAtual = data;
   $("modalRecorte").classList.remove("open");
   mostrarPreview();
 };
+
+/* fundo: a própria foto ampliada e desfocada (funciona em qualquer navegador) */
+function pintarFundoDesfocado(g, im, w, h, OW, OH){
+  const pq = document.createElement("canvas"); pq.width = 24; pq.height = 18;
+  const pg = pq.getContext("2d");
+  const s = Math.max(24/w, 18/h);
+  pg.drawImage(im, (24 - w*s)/2, (18 - h*s)/2, w*s, h*s);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(pq, -OW*0.05, -OH*0.05, OW*1.1, OH*1.1);
+  g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0,0,OW,OH);
+  g.restore();
+}
+/* monta uma foto 4:3 a partir de um trecho da imagem, preenchendo o quadro (enquadra no centro) */
+function compor43(im, sx, sy, sw, sh){
+  const OW = 960, OH = 720;
+  const c = document.createElement("canvas"); c.width = OW; c.height = OH;
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+  const r = (sw/sh) / (OW/OH);
+  if(true){                                        // sempre preenche o quadro (enquadra no centro)
+    const s = Math.max(OW/sw, OH/sh);
+    g.drawImage(im, sx, sy, sw, sh, (OW - sw*s)/2, (OH - sh*s)/2, sw*s, sh*s);
+  } else {                                         // muito em pé ou deitada: inteira + fundo desfocado
+    const tmp = document.createElement("canvas"); tmp.width = sw; tmp.height = sh;
+    tmp.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    pintarFundoDesfocado(g, tmp, sw, sh, OW, OH);
+    const s = Math.min(OW/sw, OH/sh);
+    g.drawImage(tmp, (OW - sw*s)/2, (OH - sh*s)/2, sw*s, sh*s);
+  }
+  let q = 0.82, data = c.toDataURL("image/jpeg", q);
+  while(data.length > 600000 && q > 0.4){ q -= 0.08; data = c.toDataURL("image/jpeg", q); }
+  return data;
+}
+/* acha bordas brancas "coladas" na foto */
+function bordasBrancas(im){
+  const W = Math.min(240, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const branco = (x,y) => { const i = (y*W + x)*4; return d[i] > 238 && d[i+1] > 238 && d[i+2] > 238; };
+  const colBranca = x => { let n=0; for(let y=0;y<H;y++) if(branco(x,y)) n++; return n/H > 0.97; };
+  const linBranca = y => { let n=0; for(let x=0;x<W;x++) if(branco(x,y)) n++; return n/W > 0.97; };
+  let l=0, r=W-1, t=0, b=H-1;
+  while(l < r && colBranca(l)) l++;
+  while(r > l && colBranca(r)) r--;
+  while(t < b && linBranca(t)) t++;
+  while(b > t && linBranca(b)) b--;
+  const k = im.naturalWidth / W;
+  if(l > 0 || r < W-1){ const m = (r-l+1)*0.015; l += m; r -= m; }   // corta uma margem a mais para não sobrar linha branca
+  if(t > 0 || b < H-1){ const m = (b-t+1)*0.015; t += m; b -= m; }
+  return { sx: l*k, sy: t*k, sw: (r-l+1)*k, sh: (b-t+1)*k, tem: (l + (W-1-r)) > W*0.04 || (t + (H-1-b)) > H*0.04 };
+}
+function carregarImg(src){ return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }); }
+
+/* botão do admin: arruma as fotos já salvas (tira borda branca e enquadra) */
+async function arrumarFotos(){
+  const comFoto = moveis.filter(m => m.foto);
+  if(!comFoto.length) return toast("Nenhum móvel com foto ainda.");
+  $("btnArrumarFotos").disabled = true;
+  let feitos = 0;
+  try {
+    for(const [i, m] of comFoto.entries()){
+      $("btnArrumarFotos").textContent = `Conferindo ${i+1}/${comFoto.length}...`;
+      const im = await carregarImg(m.foto);
+      const bb = bordasBrancas(im);
+      const r = (im.naturalWidth/im.naturalHeight) / (4/3);
+      if(!bb.tem && r > 0.97 && r < 1.03) continue;   // já está bonita
+      const nova = compor43(im, bb.sx, bb.sy, bb.sw, bb.sh);
+      const b = writeBatch(db);
+      b.update(doc(db,"moveis",m.id), {foto: nova});
+      logAdmin(b, {tipo:"foto", movelNome: m.nome});
+      await b.commit(); feitos++;
+    }
+    toast(feitos ? `Pronto! ${feitos} foto${feitos>1?"s":""} ajustada${feitos>1?"s":""}.` : "Todas as fotos já estavam certinhas.");
+  } catch(e){ toast("Erro: " + e.message); }
+  $("btnArrumarFotos").disabled = false; $("btnArrumarFotos").textContent = "Arrumar fotos";
+}
 
 /* ---------- zoom ao tocar na foto ---------- */
 document.addEventListener("click", e => {
