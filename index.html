@@ -224,6 +224,10 @@
   #gridMoveis > .grupo-tit:first-child{margin-top:4px}
   .mcard .ph img{cursor:zoom-in}
   .items .th img{cursor:zoom-in}
+  .items .th.add-foto{display:flex;align-items:center;justify-content:center;background:#fff;border:1.5px dashed var(--blue3);
+     color:var(--blue2);cursor:pointer;transition:.15s}
+  .items .th.add-foto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+  .items .th.add-foto:hover{border-color:var(--ruby);color:var(--ruby);background:var(--red4)}
 
   /* ---- foto: soltar/colar ---- */
   .preview.drop{border:2px dashed var(--blue3);cursor:pointer;background:#fafbfc;text-align:center}
@@ -839,7 +843,9 @@ $("inpNomeMovel").addEventListener("input", () => {
   av.classList.toggle("hidden", !par.length);
 });
 
+let fotoDireta = null;   // foto colocada direto pela sala: salva assim que recortar
 function abrirMovel(id){
+  fotoDireta = null;
   movelEditando = id;
   const m = id ? movelPorId(id) : null;
   fotoAtual = m?.foto || null;
@@ -1014,7 +1020,29 @@ $("btnCropSalvar").onclick = () => {
   fotoAtual = data;
   $("modalRecorte").classList.remove("open");
   mostrarPreview();
+  if(fotoDireta && fotoDireta === movelEditando) salvarFotoDireta();
 };
+async function salvarFotoDireta(){
+  const m = movelPorId(fotoDireta); if(!m) return;
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db,"moveis",m.id), {foto: fotoAtual});
+    logAdmin(b, {tipo:"foto", movelNome: m.nome});
+    await b.commit();
+    fotoDireta = null; closeModals(); toast(`Foto de ${m.nome} salva!`);
+  } catch(e){ toast("Erro ao salvar a foto: " + e.message); }
+}
+/* admin toca no quadradinho vazio dentro da sala → já abre para escolher a foto */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-foto-movel]");
+  if(!t || !isAdmin) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = t.dataset.fotoMovel;
+  abrirMovel(id);
+  fotoDireta = id;
+  $("hintMovel").textContent = "Escolha, tire ou cole (Ctrl+V) a foto. Ela é salva assim que você clicar em \"Usar esta foto\".";
+  $("inpFotoMovel").click();
+}, true);
 
 /* fundo: a própria foto ampliada e desfocada (funciona em qualquer navegador) */
 function pintarFundoDesfocado(g, im, w, h, OW, OH){
@@ -1243,7 +1271,8 @@ function renderSalas(){
       <ul class="items">
         ${itens.length ? itens.map(i=>`
           <li class="clicavel" data-item-sala="${s.id}" data-item-movel="${i.mid}" title="Tocar para alterar">
-            <div class="th">${i.m?.foto ? `<img src="${i.m.foto}" data-zoom data-cap="${esc(i.m.nome)}">` : ""}</div>
+            ${i.m?.foto ? `<div class="th"><img src="${i.m.foto}" data-zoom data-cap="${esc(i.m.nome)}"></div>`
+              : (isAdmin && i.m ? `<div class="th add-foto" data-foto-movel="${i.mid}" title="Adicionar foto de ${esc(i.m.nome)}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div>` : `<div class="th"></div>`)}
             <div class="n">${esc(i.m?.nome || "(móvel excluído)")}</div>
             <div class="q">${i.q}</div>
           </li>`).join("") : `<li class="empty">Nenhum móvel registrado.</li>`}
