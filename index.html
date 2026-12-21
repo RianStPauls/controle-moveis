@@ -141,6 +141,8 @@
   .sug .th{width:32px;height:32px;border-radius:6px;background:var(--blue4);overflow:hidden;flex-shrink:0}
   .sug .th img{width:100%;height:100%;object-fit:cover}
   .sug .qt{margin-left:auto;font-size:12px;color:var(--blue2);white-space:nowrap}
+  .sug button.novo{color:var(--ruby);font-weight:700}
+  .sug button.novo .th{display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--red4)}
   .sug .vazio{padding:12px;font-size:13px;color:var(--blue2)}
   .sug mark{background:none;color:var(--ruby);font-weight:700}
   .stepper{display:flex;gap:8px;align-items:stretch}
@@ -490,7 +492,7 @@
         <button type="button" class="btn btn-ghost" id="estMais">+</button>
       </div>
     </div>
-    <p class="hint">Não achou o móvel? <a href="#" id="lnkNovoMovelEst">Cadastre ele no catálogo</a> (com foto) e depois adicione aqui.</p>
+    <p class="hint">Móvel que ainda não existe? <a href="#" id="lnkNovoMovelEst">Cadastre aqui mesmo</a> com foto: ele entra no estoque e fica salvo no catálogo.</p>
     <div class="act">
       <button class="btn btn-ghost" data-close>Cancelar</button>
       <button class="btn btn-ruby" id="btnSalvarEst">Adicionar</button>
@@ -926,9 +928,10 @@ $("inpNomeMovel").addEventListener("input", () => {
   av.classList.toggle("hidden", !par.length);
 });
 
-let fotoDireta = null;   // foto colocada direto pela sala: salva assim que recortar
+let fotoDireta = null;
+let paraEstoque = null;  // quantidade quando o móvel novo é cadastrado pela aba Estoque   // foto colocada direto pela sala: salva assim que recortar
 function abrirMovel(id){
-  fotoDireta = null;
+  fotoDireta = null; paraEstoque = null;
   movelEditando = id;
   const m = id ? movelPorId(id) : null;
   fotoAtual = m?.foto || null;
@@ -1258,6 +1261,10 @@ $("btnSalvarMovel").onclick = async () => {
       const ref = doc(collection(db,"moveis"));
       b.set(ref, {nome, foto: fotoAtual, grupo, criadoEm: serverTimestamp()});
       if(sala) b.update(doc(db,"salas",sala.id), { [`itens.${ref.id}`]: qtd });
+      if(paraEstoque !== null){
+        b.set(doc(db,"estoque",ref.id), {qtd: paraEstoque, atualizadoEm: serverTimestamp(), atualizadoPor: nomeAdmin()});
+        logAdmin(b, {tipo:"estoque_add", movelNome: nome, para: paraEstoque});
+      }
       logAdmin(b, {tipo:"novo_movel", movelNome: nome, grupo: nomeGrupo(grupo),
         salaNome: sala?.nome || null, categoria: sala?.categoria || null, para: sala ? qtd : null});
       await b.commit();
@@ -1405,7 +1412,11 @@ function sugerirEst(){
       <span class="th">${m.foto ? `<img src="${m.foto}">` : ""}</span><span>${esc(m.nome)}</span>
       ${estoque[m.id] ? `<span class="qt">já no estoque (${Number(estoque[m.id].qtd)||0})</span>` : ""}
     </button>`).join("") : `<div class="vazio">Nenhum móvel com esse nome no catálogo.</div>`;
+  const txt = $("inpEstBusca").value.trim();
+  if(txt && !moveis.some(m => semAcentoCedo(m.nome) === semAcentoCedo(txt))) $("sugEst").innerHTML += `<button type="button" class="novo" data-novo-est><span class="th">+</span><span>Cadastrar <b>${esc(txt)}</b> como móvel novo</span></button>`;
   $("sugEst").classList.remove("hidden");
+  const bn = $("sugEst").querySelector("[data-novo-est]");
+  if(bn){ bn.onmousedown = e => e.preventDefault(); bn.onclick = novoPeloEstoque; }
   $("sugEst").querySelectorAll("[data-sest]").forEach(b => {
     b.onmousedown = e => e.preventDefault();
     b.onclick = () => { const m = estSug[+b.dataset.sest]; estSel = m.id; $("inpEstBusca").value = m.nome; $("sugEst").classList.add("hidden");
@@ -1417,7 +1428,21 @@ $("inpEstBusca").onfocus = sugerirEst;
 $("inpEstBusca").onblur = () => setTimeout(()=>$("sugEst").classList.add("hidden"), 150);
 $("estMenos").onclick = () => { $("inpEstQtd").value = Math.max(0, (parseInt($("inpEstQtd").value,10)||0) - 1); };
 $("estMais").onclick  = () => { $("inpEstQtd").value = (parseInt($("inpEstQtd").value,10)||0) + 1; };
-$("lnkNovoMovelEst").onclick = e => { e.preventDefault(); closeModals(); abrirMovel(null); };
+function novoPeloEstoque(){
+  const nome = $("inpEstBusca").value.trim();
+  const q = Math.max(0, parseInt($("inpEstQtd").value,10) || 0);
+  // já existe no catálogo? então não cria de novo: só escolhe ele
+  const ja = moveis.find(m => semAcentoCedo(m.nome) === semAcentoCedo(nome));
+  if(ja){ estSel = ja.id; $("inpEstBusca").value = ja.nome; $("sugEst").classList.add("hidden");
+    return toast(`"${ja.nome}" já existe no catálogo. É só clicar em Adicionar.`); }
+  closeModals(); abrirMovel(null);
+  paraEstoque = q;
+  $("tituloModalMovel").textContent = "Novo móvel no estoque";
+  $("hintMovel").textContent = `Vai entrar no estoque com ${q} unidade${q===1?"":"s"} e também fica salvo no catálogo de Móveis.`;
+  $("blocoSalaNovo").classList.add("hidden");
+  if(nome){ $("inpNomeMovel").value = nome; $("inpNomeMovel").dispatchEvent(new Event("input")); }
+}
+$("lnkNovoMovelEst").onclick = e => { e.preventDefault(); novoPeloEstoque(); };
 $("btnSalvarEst").onclick = async () => {
   if(!estSel) return toast("Escolha o móvel na lista.");
   const q = Math.max(0, parseInt($("inpEstQtd").value,10) || 0);
