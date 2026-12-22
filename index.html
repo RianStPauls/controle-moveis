@@ -253,6 +253,9 @@
   .mcard.clicavel{cursor:pointer;transition:box-shadow .15s}
   .mcard.clicavel:hover{box-shadow:0 4px 14px rgba(0,28,48,.12)}
   .est-links{display:flex;gap:14px}
+  #gridEst .mcard .nm{min-height:2.6em}
+  @media (max-width: 900px){ #chipsEst{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+    #chipsEst .chip{white-space:nowrap;flex-shrink:0} }
   .onde-topo{display:flex;gap:14px;align-items:center}
   .onde-ph{width:84px;height:63px;border-radius:8px;overflow:hidden;background:var(--blue4);flex-shrink:0}
   .onde-ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
@@ -382,6 +385,7 @@
     </div>
     <p class="hint" style="margin:-8px 0 12px">Móveis guardados que não estão em nenhuma sala. Só os admins mudam as quantidades.</p>
     <div class="filtrofoto" id="filtroEst"></div>
+    <div id="chipsEst" class="chips"></div>
     <div id="gridEst"><div class="loading">Carregando...</div></div>
   </section>
 
@@ -871,7 +875,8 @@ const grupoDe = m => (m.grupo && GRUPOS_MOVEL.some(g=>g.id===m.grupo)) ? m.grupo
 let grupoAtual = "todos";
 let fotoFiltro = "todos";   // todos | com | sem
 let estoque = {};            // movelId -> {qtd, ...}
-let estFiltro = "todos";     // todos | com | sem
+let estFiltro = "todos";
+let estGrupo = "todos";     // todos | com | sem
 function opcoesGrupo(sel){
   return GRUPOS_MOVEL.map(g=>`<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.nome)}</option>`).join("");
 }
@@ -1438,19 +1443,22 @@ function renderEstoque(){
     .map(([v,t,n])=>`<button type="button" class="${estFiltro===v?"on":""}" data-fest="${v}">${t} <span>${n}</span></button>`).join("") +
     `<span class="pct" style="margin-left:8px"><b>${totalPecas}</b> peça${totalPecas===1?"":"s"} guardada${totalPecas===1?"":"s"}</span>`;
   document.querySelectorAll("[data-fest]").forEach(b=>b.onclick=()=>{ estFiltro=b.dataset.fest; renderEstoque(); });
-  const lista = todos.filter(it => estFiltro==="todos" || (estFiltro==="com" ? it.qtd > 0 : it.qtd === 0))
-                     .sort((a,b) => a.nome.localeCompare(b.nome,"pt-BR"));
+  const porQtd = todos.filter(it => estFiltro==="todos" || (estFiltro==="com" ? it.qtd > 0 : it.qtd === 0));
+  const contaG = id => porQtd.filter(it => it.grupo === id).length;
+  if(estGrupo !== "todos" && !contaG(estGrupo)) estGrupo = "todos";
+  $("chipsEst").innerHTML = `<button class="chip ${estGrupo==="todos"?"active":""}" data-gest="todos">Todas as categorias (${porQtd.length})</button>` +
+    GRUPOS_MOVEL.filter(g=>contaG(g.id)).map(g=>`<button class="chip ${estGrupo===g.id?"active":""}" data-gest="${g.id}">${esc(g.nome)} (${contaG(g.id)})</button>`).join("");
+  document.querySelectorAll("[data-gest]").forEach(b=>b.onclick=()=>{ estGrupo=b.dataset.gest; renderEstoque(); });
+  const ordemG = id => GRUPOS_MOVEL.findIndex(g=>g.id===id);
+  const lista = porQtd.filter(it => estGrupo==="todos" || it.grupo===estGrupo)
+                      .sort((a,b) => ordemG(a.grupo) - ordemG(b.grupo) || a.nome.localeCompare(b.nome,"pt-BR"));
   if(!lista.length){
     $("gridEst").innerHTML = `<div class="empty">${!Object.keys(estoque).length
       ? (isAdmin ? "O estoque está vazio. Clique em \"+ Adicionar ao estoque\" para começar." : "O estoque ainda não foi cadastrado.")
       : "Nenhum item aqui."}</div>`;
     return;
   }
-  $("gridEst").innerHTML = GRUPOS_MOVEL.map(g => {
-    const doGrupo = lista.filter(it => it.grupo === g.id);
-    if(!doGrupo.length) return "";
-    return `<h3 class="sec grupo-tit">${esc(g.nome)} <span>${doGrupo.length}</span></h3><div class="grid">${doGrupo.map(cardEst).join("")}</div>`;
-  }).join("");
+  $("gridEst").innerHTML = `<div class="grid">${lista.map(cardEst).join("")}</div>`;
   const mudar = (id, v) => {
     v = Math.max(0, Math.min(99999, parseInt(v,10) || 0));
     const inp = document.querySelector(`[data-est-qtd="${id}"]`); if(inp) inp.value = v;
