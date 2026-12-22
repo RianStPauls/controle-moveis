@@ -348,6 +348,7 @@
     <div class="toolbar">
       <h2>Móveis</h2>
       <input class="search" id="buscaMovel" placeholder="Buscar móvel...">
+      <button class="btn btn-green hidden" id="btnSepararLixo"></button>
       <button class="btn btn-ruby" id="btnNovoMovel">+ Sugerir móvel novo</button>
     </div>
     <div class="filtrofoto" id="filtroFoto"></div>
@@ -919,7 +920,41 @@ function renderMoveis(){
   }).join("");
   bindCardsMovel();
 }
+/* correção única: "Lixeira dupla" vira 1 reciclável + 1 orgânica por unidade */
+function acharMovel(nome){ return moveis.find(m => semAcentoCedo(m.nome) === semAcentoCedo(nome)); }
+function atualizarBotaoLixo(){
+  const d = acharMovel("Lixeira dupla (reciclável e orgânica)");
+  const n = d ? salas.filter(s => Number(s.itens?.[d.id]) > 0).length : 0;
+  $("btnSepararLixo").classList.toggle("hidden", !(isAdmin && d));
+  if(d) $("btnSepararLixo").textContent = `Separar lixeiras duplas (${n} sala${n===1?"":"s"})`;
+}
+async function separarLixo(){
+  const d = acharMovel("Lixeira dupla (reciclável e orgânica)");
+  const rec = acharMovel("Lixeira reciclável"), org = acharMovel("Lixeira orgânica");
+  if(!d || !rec || !org) return toast("Não achei as lixeiras no catálogo.");
+  const alvo = salas.filter(s => Number(s.itens?.[d.id]) > 0);
+  if(!confirm(`Em ${alvo.length} salas, cada "Lixeira dupla" vai virar 1 Lixeira reciclável + 1 Lixeira orgânica (somando no que já tem). Depois o item "Lixeira dupla" sai do catálogo. Continuar?`)) return;
+  try {
+    const b = writeBatch(db);
+    alvo.forEach(s => {
+      const q = Number(s.itens[d.id]) || 0;
+      b.update(doc(db,"salas",s.id), {
+        [`itens.${rec.id}`]: (Number(s.itens?.[rec.id]) || 0) + q,
+        [`itens.${org.id}`]: (Number(s.itens?.[org.id]) || 0) + q,
+        [`itens.${d.id}`]: deleteField()
+      });
+    });
+    b.delete(doc(db,"moveis",d.id));
+    const total = alvo.reduce((t,s)=>t+(Number(s.itens[d.id])||0),0);
+    logAdmin(b, {tipo:"excluir_movel", movelNome: `Lixeira dupla → separada em ${total} recicláveis + ${total} orgânicas (${alvo.length} salas)`});
+    await b.commit();
+    toast("Pronto! Lixeiras separadas.");
+  } catch(e){ toast("Erro: " + e.message); }
+}
+$("btnSepararLixo").onclick = separarLixo;
+
 function bindCardsMovel(){
+  atualizarBotaoLixo();
   document.querySelectorAll("#gridMoveis [data-onde]").forEach(c => c.onclick = e => {
     if(e.target.closest("button, [data-zoom], [data-foto-movel]")) return;
     abrirOnde(c.dataset.onde);
