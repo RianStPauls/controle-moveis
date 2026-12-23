@@ -294,6 +294,14 @@
   .preview.drop{border:2px dashed var(--blue3);cursor:pointer;background:#fafbfc;text-align:center}
   .preview.drop.sobre{border-color:var(--ruby);background:var(--red4)}
   .preview .drop-txt{font-size:13px;color:var(--blue2);line-height:1.6;padding:10px}
+  .bico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;vertical-align:-3px;margin-right:4px}
+  .so-toque{display:none} .so-mouse{display:inline}
+  @media (pointer:coarse){ .so-toque{display:inline-flex;align-items:center} span.so-toque{display:inline} .so-mouse{display:none}
+    .fotobtns{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+    #btnTirarFoto, #btnEscolherFoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+      min-height:64px;font-size:13px;white-space:nowrap;padding:8px}
+    #btnTirarFoto .bico, #btnEscolherFoto .bico{width:22px;height:22px;margin:0}
+    #btnColarFoto, #btnRecortarFoto{grid-column:span 2;min-height:40px} }
   .fotobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   @media (pointer:coarse){ .so-pc{display:none} }
 
@@ -452,9 +460,11 @@
     <div class="field"><label>Categoria</label><select id="inpGrupoMovel"></select></div>
     <div class="field"><label>Foto <span id="fotoObrig" style="color:var(--ruby)">(obrigatória)</span></label>
       <input type="file" id="inpFotoMovel" accept="image/*" class="hidden">
+      <input type="file" id="inpFotoCamera" accept="image/*" capture="environment" class="hidden">
       <div class="preview drop" id="previewMovel" tabindex="0"></div>
       <div class="fotobtns">
-        <button type="button" class="btn btn-ghost btn-sm" id="btnEscolherFoto">Escolher ou tirar foto</button>
+        <button type="button" class="btn btn-ruby btn-sm so-toque" id="btnTirarFoto"><svg viewBox="0 0 24 24" class="bico"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Tirar foto agora</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnEscolherFoto"><svg viewBox="0 0 24 24" class="bico"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg> <span class="so-toque">Escolher da galeria</span><span class="so-mouse">Escolher foto</span></button>
         <button type="button" class="btn btn-ghost btn-sm" id="btnColarFoto">Colar imagem</button>
         <button type="button" class="btn btn-ghost btn-sm hidden" id="btnRecortarFoto">Recortar</button>
       </div>
@@ -1069,7 +1079,7 @@ let fotoFonte = null;   // imagem original (para recortar de novo)
 function mostrarPreview(){
   $("previewMovel").innerHTML = fotoAtual
     ? `<img src="${fotoAtual}" alt="">`
-    : `<div class="drop-txt"><b>Sem foto</b><br>Toque em "Escolher ou tirar foto"<br><span class="so-pc">ou cole com Ctrl+V / arraste a imagem aqui</span></div>`;
+    : `<div class="drop-txt"><b>Sem foto</b><br>Toque em "Tirar foto agora" ou "Escolher da galeria"<br><span class="so-pc">ou cole com Ctrl+V / arraste a imagem aqui</span></div>`;
   $("btnRecortarFoto").classList.toggle("hidden", !fotoFonte);
 }
 function receberImagem(blobOuUrl){
@@ -1080,6 +1090,9 @@ function receberImagem(blobOuUrl){
   abrirRecorte(url);
 }
 $("btnEscolherFoto").onclick = () => $("inpFotoMovel").click();
+$("btnTirarFoto").onclick = () => $("inpFotoCamera").click();
+$("inpFotoCamera").onchange = e => { receberImagem(e.target.files[0]); e.target.value = ""; };
+const ehToque = () => matchMedia("(pointer:coarse)").matches;
 $("previewMovel").onclick = () => { if(!fotoAtual) $("inpFotoMovel").click(); };
 $("inpFotoMovel").onchange = e => { receberImagem(e.target.files[0]); e.target.value = ""; };
 $("btnRecortarFoto").onclick = () => { if(fotoFonte) abrirRecorte(fotoFonte); };
@@ -1210,7 +1223,7 @@ document.addEventListener("click", e => {
   abrirMovel(id);
   fotoDireta = id;
   $("hintMovel").textContent = "Escolha, tire ou cole (Ctrl+V) a foto. Ela é salva assim que você clicar em \"Usar esta foto\".";
-  $("inpFotoMovel").click();
+  if(!ehToque()) $("inpFotoMovel").click();
 }, true);
 
 /* fundo: a própria foto ampliada e desfocada (funciona em qualquer navegador) */
@@ -1569,7 +1582,7 @@ document.addEventListener("click", e => {
   if(!t || !isAdmin) return;
   e.preventDefault(); e.stopPropagation();
   abrirItemEst(t.dataset.fotoEst);
-  $("inpFotoMovel").click();
+  if(!ehToque()) $("inpFotoMovel").click();
 }, true);
 
 /* =====================================================================
