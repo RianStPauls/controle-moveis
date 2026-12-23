@@ -742,7 +742,39 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2800); }
 function openModal(id){ $(id).classList.add("open"); }
-function closeModals(){ document.querySelectorAll(".modal-bg").forEach(m=>m.classList.remove("open")); }
+function closeModals(){
+  if($("modalMovel")?.classList.contains("open")) apagarRascunho();
+  document.querySelectorAll(".modal-bg").forEach(m=>m.classList.remove("open"));
+}
+/* ---------- rascunho da janela do móvel: se a página recarregar, volta como estava ---------- */
+const CHAVE_RASC = "moveis_rascunho";
+function apagarRascunho(){ try { localStorage.removeItem(CHAVE_RASC); } catch(e){} }
+function guardarRascunho(){
+  if(!$("modalMovel").classList.contains("open")) return;
+  const r = { ts: Date.now(), movelEditando, modoEst, fotoDireta,
+    nome: $("inpNomeMovel").value, grupo: $("inpGrupoMovel").value, foto: fotoAtual || null,
+    sala: $("inpSalaNovo").value, qtd: $("inpQtdNovo").value, estQtd: $("inpEstQtd").value };
+  try { localStorage.setItem(CHAVE_RASC, JSON.stringify(r)); }
+  catch(e){ try { r.foto = null; localStorage.setItem(CHAVE_RASC, JSON.stringify(r)); } catch(e2){} }
+}
+let rascunhoVisto = false;
+function restaurarRascunho(){
+  if(rascunhoVisto) return; rascunhoVisto = true;
+  let r; try { r = JSON.parse(localStorage.getItem(CHAVE_RASC) || "null"); } catch(e){ r = null; }
+  if(!r || Date.now() - r.ts > 6*3600*1000) return apagarRascunho();
+  if(!r.nome && !r.foto) return apagarRascunho();
+  if(r.modoEst){ if(!isAdmin) return; abrirItemEst(r.modoEst.id); }
+  else { if(r.movelEditando && !movelPorId(r.movelEditando)) return apagarRascunho(); abrirMovel(r.movelEditando || null); if(r.fotoDireta) fotoDireta = r.fotoDireta; }
+  if(!$("modalMovel").classList.contains("open")) return;
+  $("inpNomeMovel").value = r.nome || "";
+  if(r.grupo) { $("inpGrupoMovel").value = r.grupo; grupoTocado = true; }
+  if(r.sala) $("inpSalaNovo").value = r.sala;
+  if(r.qtd) $("inpQtdNovo").value = r.qtd;
+  if(r.estQtd) $("inpEstQtd").value = r.estQtd;
+  if(r.foto){ fotoAtual = r.foto; fotoFonte = r.foto; }
+  mostrarPreview();
+  toast("Recuperei o que você estava preenchendo.");
+}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModals);
 // as janelas só fecham pelo botão Cancelar/Fechar (tocar fora não fecha mais, para não perder o que foi digitado)
 function fmtData(ts){
@@ -861,6 +893,7 @@ function atualizarTelaAdmin(){
 
 /* ---------- dados em tempo real ---------- */
 onSnapshot(query(collection(db,"moveis"), orderBy("nome")), snap => {
+  if(!rascunhoVisto) setTimeout(restaurarRascunho, 2500);   // dá tempo do login de admin voltar
   const todos = snap.docs.map(d=>({id:d.id, ...d.data()}));
   moveis = todos.filter(m => m.status !== "pendente");
   moveisPend = todos.filter(m => m.status === "pendente");
@@ -937,7 +970,7 @@ function opcoesGrupo(sel){
 function cardMovel(m){
   return `
     <div class="mcard clicavel" data-onde="${m.id}" title="Ver em quais salas está">
-      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}" data-zoom data-cap="${esc(m.nome)}">` : "Sem foto"}</div>
+      <div class="ph">${m.foto ? `<img src="${m.foto}" alt="${esc(m.nome)}" loading="lazy" decoding="async" data-zoom data-cap="${esc(m.nome)}">` : "Sem foto"}</div>
       <div class="bd">
         <div class="nm">${esc(m.nome)}</div>
         <div class="tt">Total na escola: <b>${totalNaEscola(m.id)}</b></div>
@@ -1067,7 +1100,9 @@ function abrirMovel(id){
   openModal("modalMovel");
 }
 let grupoTocado = false;
-$("inpGrupoMovel").onchange = () => { grupoTocado = true; };
+$("inpGrupoMovel").onchange = () => { grupoTocado = true; guardarRascunho(); };
+["inpNomeMovel","inpSalaNovo","inpQtdNovo","inpEstQtd"].forEach(id => $(id).addEventListener("input", guardarRascunho));
+["inpSalaNovo"].forEach(id => $(id).addEventListener("change", guardarRascunho));
 $("inpNomeMovel").addEventListener("input", () => {
   if(!movelEditando && !(modoEst && modoEst.id) && !grupoTocado) $("inpGrupoMovel").value = grupoAuto($("inpNomeMovel").value);
 });
@@ -1099,6 +1134,7 @@ function mostrarPreview(){
     ? `<img src="${fotoAtual}" alt="">`
     : `<div class="drop-txt"><b>Sem foto</b><br>Toque em "Tirar foto agora" ou "Escolher da galeria"<br><span class="so-pc">ou cole com Ctrl+V / arraste a imagem aqui</span></div>`;
   $("btnRecortarFoto").classList.toggle("hidden", !fotoFonte);
+  guardarRascunho();
 }
 function receberImagem(blobOuUrl){
   if(!blobOuUrl) return;
@@ -1107,7 +1143,7 @@ function receberImagem(blobOuUrl){
   fotoFonte = url;
   abrirRecorte(url);
 }
-$("btnEscolherFoto").onclick = () => $("inpFotoMovel").click();
+$("btnEscolherFoto").onclick = () => { guardarRascunho(); $("inpFotoMovel").click(); };
 /* câmera dentro do site */
 let camStream = null, camFrente = false;
 async function abrirCamera(){
@@ -1503,7 +1539,7 @@ const itensEst = () => Object.keys(estoque).map(itemEst).filter(Boolean);
 function cardEst(it){
   const zero = it.qtd === 0;
   const foto = it.foto
-    ? `<img src="${it.foto}" alt="${esc(it.nome)}" data-zoom data-cap="${esc(it.nome)}">`
+    ? `<img src="${it.foto}" alt="${esc(it.nome)}" loading="lazy" decoding="async" data-zoom data-cap="${esc(it.nome)}">`
     : (isAdmin ? `<div class="add-foto-grande" data-foto-est="${it.id}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Adicionar foto</span></div>` : "Sem foto");
   return `
     <div class="mcard est ${zero ? "zerado" : ""}">
