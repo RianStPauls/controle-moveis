@@ -1849,7 +1849,7 @@ function mostrarSugestoes(){
     });
     box.innerHTML = html;
     box.querySelectorAll("[data-sug]").forEach(b => {
-      b.onmousedown = e => e.preventDefault();      // não perde o foco antes do toque
+      b.onpointerdown = e => { if(e.pointerType === "mouse") e.preventDefault(); };   // não perde o foco antes do clique
       b.onclick = () => escolherMovel(sugAtual[+b.dataset.sug].id);
     });
   }
@@ -1857,7 +1857,10 @@ function mostrarSugestoes(){
 }
 $("inpMovelBusca").oninput = () => { movelSel = null; $("inpQtdAtual").value = ""; mostrarSugestoes(); };
 $("inpMovelBusca").onfocus = mostrarSugestoes;
-$("inpMovelBusca").onblur = () => setTimeout(()=>$("sugestoes").classList.add("hidden"), 150);
+// a lista só fecha ao escolher um móvel ou ao tocar fora dela (rolar a lista não fecha mais)
+document.addEventListener("pointerdown", e => {
+  if(!$("sugestoes").classList.contains("hidden") && !e.target.closest("#modalQtd .ac-wrap")) $("sugestoes").classList.add("hidden");
+});
 $("inpMovelBusca").onkeydown = e => {
   const bts = [...$("sugestoes").querySelectorAll("[data-sug]")];
   if(e.key==="ArrowDown" || e.key==="ArrowUp"){
