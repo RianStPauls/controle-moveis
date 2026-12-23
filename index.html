@@ -302,6 +302,13 @@
       min-height:64px;font-size:13px;white-space:nowrap;padding:8px}
     #btnTirarFoto .bico, #btnEscolherFoto .bico{width:22px;height:22px;margin:0}
     #btnColarFoto, #btnRecortarFoto{grid-column:span 2;min-height:40px} }
+  .cam{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column}
+  .cam video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+  .cam-barra{display:flex;align-items:center;justify-content:space-around;padding:18px 10px calc(18px + env(safe-area-inset-bottom))}
+  .cam-disparo{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:var(--ruby);box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+  .cam-disparo:active{transform:scale(.92)}
+  .cam-btn{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+  .cam-msg{position:absolute;left:20px;right:20px;top:30%;background:#fff;color:var(--indigo);border-radius:12px;padding:18px;font-size:14px;text-align:center}
   .fotobtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   @media (pointer:coarse){ .so-pc{display:none} }
 
@@ -504,6 +511,17 @@
       <button type="button" class="btn btn-ghost" id="btnCropCancelar">Cancelar</button>
       <button type="button" class="btn btn-ruby" id="btnCropSalvar">Usar esta foto</button>
     </div>
+  </div>
+</div>
+
+<!-- CÂMERA DENTRO DO SITE (o celular não sai da página e não recarrega) -->
+<div class="cam hidden" id="camTela">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <div class="cam-msg hidden" id="camMsg"></div>
+  <div class="cam-barra">
+    <button type="button" class="cam-btn" id="camFechar" aria-label="Cancelar">✕</button>
+    <button type="button" class="cam-disparo" id="camDisparo" aria-label="Tirar foto"></button>
+    <button type="button" class="cam-btn" id="camTrocar" aria-label="Trocar câmera">⟲</button>
   </div>
 </div>
 
@@ -1090,7 +1108,38 @@ function receberImagem(blobOuUrl){
   abrirRecorte(url);
 }
 $("btnEscolherFoto").onclick = () => $("inpFotoMovel").click();
-$("btnTirarFoto").onclick = () => $("inpFotoCamera").click();
+/* câmera dentro do site */
+let camStream = null, camFrente = false;
+async function abrirCamera(){
+  if(!navigator.mediaDevices?.getUserMedia) return $("inpFotoCamera").click();   // aparelho sem suporte: usa a câmera do sistema
+  $("camTela").classList.remove("hidden"); $("camMsg").classList.add("hidden");
+  try {
+    camStream?.getTracks().forEach(t => t.stop());
+    camStream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: camFrente ? "user" : "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    $("camVideo").srcObject = camStream;
+    await $("camVideo").play().catch(()=>{});
+  } catch(e){
+    $("camMsg").innerHTML = (e.name === "NotAllowedError"
+      ? "O navegador não deixou usar a câmera. Toque no cadeado ao lado do endereço do site, permita a <b>Câmera</b> e tente de novo."
+      : "Não consegui abrir a câmera aqui.") + `<br><br><button type="button" class="btn btn-ghost" id="camSistema">Usar a câmera do aparelho</button>`;
+    $("camMsg").classList.remove("hidden");
+    $("camSistema").onclick = () => { fecharCamera(); $("inpFotoCamera").click(); };
+  }
+}
+function fecharCamera(){
+  camStream?.getTracks().forEach(t => t.stop()); camStream = null;
+  $("camVideo").srcObject = null; $("camTela").classList.add("hidden");
+}
+$("camFechar").onclick = fecharCamera;
+$("camTrocar").onclick = () => { camFrente = !camFrente; abrirCamera(); };
+$("camDisparo").onclick = () => {
+  const v = $("camVideo"); if(!v.videoWidth) return;
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(b => { fecharCamera(); if(b) receberImagem(b); }, "image/jpeg", 0.92);
+};
+$("btnTirarFoto").onclick = abrirCamera;
 $("inpFotoCamera").onchange = e => { receberImagem(e.target.files[0]); e.target.value = ""; };
 const ehToque = () => matchMedia("(pointer:coarse)").matches;
 $("previewMovel").onclick = () => { if(!fotoAtual) $("inpFotoMovel").click(); };
